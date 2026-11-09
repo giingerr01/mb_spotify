@@ -9,20 +9,13 @@ namespace MusicBeePlugin
 	{
 		Ok,
 		Missing,
-		Corrupt,   // file exists but can't be decrypted (damaged, or saved by another Windows user)
-		IoError    // file couldn't be read right now (locked, permissions); don't treat as corrupt
+		Corrupt,   
+		IoError    // file is not been rightnow so dont treat it as curropt
 	}
 
-	/// <summary>
-	/// Persists a secret string (the Spotify token JSON) so it is not readable as plain text.
-	/// Uses Windows DPAPI scoped to the current user, and writes atomically: the new data goes to a
-	/// temp file first, then replaces the real file, so an interrupted save keeps the previous token.
-	/// Has no WinForms / MusicBee / Spotify dependencies so it can be unit tested on its own.
-	/// Requires a reference to System.Security (a .NET Framework assembly, nothing to embed).
-	/// </summary>
 	internal static class TokenStore
 	{
-		// Not a secret; just ties the encrypted blob to this plugin.
+		// Not a secret just binds the encrypted blob to this plugin.
 		private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("mb_Spotify_Plugin/token/v1");
 		private static readonly object WriteLock = new object();
 
@@ -43,12 +36,12 @@ namespace MusicBeePlugin
 					using (var stream = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None))
 					{
 						stream.Write(protectedBytes, 0, protectedBytes.Length);
-						stream.Flush(true); // push to disk before swapping it in
+						stream.Flush(true); //pushing it in disk before swapping it in
 					}
 
 					if (File.Exists(path))
 					{
-						File.Replace(tempPath, path, null); // atomic swap, no backup file
+						File.Replace(tempPath, path, null); // absolute swap no backup file is being storrd
 					}
 					else
 					{
@@ -70,7 +63,6 @@ namespace MusicBeePlugin
 
 			try
 			{
-				// A leftover .tmp means a save was interrupted; the real file is still the last good one.
 				string tempPath = path + ".tmp";
 				if (File.Exists(tempPath))
 				{
@@ -99,7 +91,6 @@ namespace MusicBeePlugin
 			}
 		}
 
-		/// <summary>Deletes the file and any leftover temp file. Returns false if something couldn't be removed.</summary>
 		public static bool Delete(string path)
 		{
 			if (string.IsNullOrEmpty(path)) return true;
