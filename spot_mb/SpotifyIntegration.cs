@@ -345,7 +345,7 @@ namespace MusicBeePlugin
                         panel.BeginInvoke((Action)(() =>
                         {
                             panel.Invalidate();
-                            MessageBox.Show("Spotify authentication failed:\n" + ex.Message, "Spotify Plugin Error");
+                            MessageBox.Show("Make sure you have premium access to Spotify:\n" + ex.Message, "Authentication Error");
                         }));
                     }
                 };
