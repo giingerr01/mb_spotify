@@ -1,37 +1,24 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-
   <!-- Costura -->
-  <Import
-    Project="packages\Costura.Fody.6.2.0\build\Costura.Fody.props"
-    Condition="Exists('packages\Costura.Fody.6.2.0\build\Costura.Fody.props')" />
-
-  <Import
-    Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props"
-    Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
-
+  <Import Project="packages\Costura.Fody.6.2.0\build\Costura.Fody.props" Condition="Exists('packages\Costura.Fody.6.2.0\build\Costura.Fody.props')" />
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
   <!-- Project settings -->
   <PropertyGroup>
     <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
     <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
-
     <ProjectGuid>{EA4E342C-C766-4C68-A28B-7ADBE7C3667D}</ProjectGuid>
-
     <OutputType>Library</OutputType>
     <AppDesignerFolder>Properties</AppDesignerFolder>
     <RootNamespace>mb_Spotify_Plugin</RootNamespace>
     <AssemblyName>mb_Spotify-Plugin</AssemblyName>
-
     <TargetFrameworkVersion>v4.6.2</TargetFrameworkVersion>
     <TargetFrameworkProfile />
-
     <FileAlignment>512</FileAlignment>
     <Deterministic>true</Deterministic>
-
     <NuGetPackageImportStamp>
     </NuGetPackageImportStamp>
   </PropertyGroup>
-
   <!-- Debug -->
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
     <DebugSymbols>true</DebugSymbols>
@@ -42,7 +29,6 @@
     <ErrorReport>prompt</ErrorReport>
     <WarningLevel>4</WarningLevel>
   </PropertyGroup>
-
   <!-- Release -->
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
     <DebugType>pdbonly</DebugType>
@@ -52,42 +38,34 @@
     <ErrorReport>prompt</ErrorReport>
     <WarningLevel>4</WarningLevel>
   </PropertyGroup>
-
   <!-- References -->
   <ItemGroup>
-
     <!-- Costura -->
     <Reference Include="Costura, Version=6.2.0.0, Culture=neutral, PublicKeyToken=9919ef960d84173d, processorArchitecture=MSIL">
       <HintPath>packages\Costura.Fody.6.2.0\lib\netstandard2.0\Costura.dll</HintPath>
     </Reference>
-
     <!-- Newtonsoft.Json -->
     <Reference Include="Newtonsoft.Json">
       <HintPath>packages\Newtonsoft.Json.13.0.4\lib\net45\Newtonsoft.Json.dll</HintPath>
       <Private>True</Private>
     </Reference>
-
     <!-- EmbedIO -->
     <Reference Include="EmbedIO, Version=3.5.2.0, Culture=neutral, processorArchitecture=MSIL">
       <HintPath>packages\EmbedIO.3.5.2\lib\netstandard2.0\EmbedIO.dll</HintPath>
       <Private>True</Private>
     </Reference>
-
     <!-- Spotify -->
     <Reference Include="SpotifyAPI.Web">
       <HintPath>SpotifyAPI.Web.Auth\bin\Debug\netstandard2.0\SpotifyAPI.Web.dll</HintPath>
     </Reference>
-
     <Reference Include="SpotifyAPI.Web.Auth">
       <HintPath>SpotifyAPI.Web.Auth\bin\Debug\netstandard2.0\SpotifyAPI.Web.Auth.dll</HintPath>
     </Reference>
-
     <!-- Other dependencies -->
     <Reference Include="Swan.Lite, Version=3.1.0.0, Culture=neutral, processorArchitecture=MSIL">
       <HintPath>packages\Unosquare.Swan.Lite.3.1.0\lib\net461\Swan.Lite.dll</HintPath>
       <Private>True</Private>
     </Reference>
-
     <Reference Include="System" />
     <Reference Include="System.Core" />
     <Reference Include="System.Drawing" />
@@ -99,9 +77,7 @@
     <Reference Include="System.Data" />
     <Reference Include="System.Net.Http" />
     <Reference Include="System.Xml" />
-
   </ItemGroup>
-
   <!-- Source files -->
   <ItemGroup>
     <Compile Include="Crypt.cs" />
@@ -109,12 +85,13 @@
     <Compile Include="MusicBeeInterface.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="SpotifyIntegration.cs" />
-    <Compile Include="ClientIdSetupForm.cs" />
+    <Compile Include="ClientIdSetupForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="Modifyplaylist.cs" />
     <Compile Include="Tokenstore.cs" />
     <Compile Include="PlaylistCacheManager.cs" />
   </ItemGroup>
-
   <!-- Project files -->
   <ItemGroup>
     <None Include="app.config" />
@@ -122,46 +99,25 @@
     <None Include="FodyWeavers.xml" />
     <None Include="FodyWeavers.xsd" />
   </ItemGroup>
-
   <!-- C# build -->
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
-
   <!--
       Copying ONLY the final plugin DLL to MusicBee.
 
       Costura/Fody embeds the required dependencies into
       mb_Spotify-Plugin.dll during the build.
   -->
-  <Target
-    Name="CopyPluginToMusicBee"
-    AfterTargets="Build"
-    Condition="'$(CopyPluginToMusicBee)' != 'false'">
-
+  <Target Name="CopyPluginToMusicBee" AfterTargets="Build" Condition="'$(CopyPluginToMusicBee)' != 'false'">
     <ItemGroup>
       <PluginFiles Include="$(TargetPath)" />
     </ItemGroup>
-
-    <Message
-      Text="Copying final plugin DLL to MusicBee Plugins directory..."
-      Importance="high" />
-
-    <Copy
-      SourceFiles="@(PluginFiles)"
-      DestinationFolder="$(USERPROFILE)\Desktop\MusicBee\Plugins"
-      SkipUnchangedFiles="true" />
-
+    <Message Text="Copying final plugin DLL to MusicBee Plugins directory..." Importance="high" />
+    <Copy SourceFiles="@(PluginFiles)" DestinationFolder="$(USERPROFILE)\Desktop\MusicBee\Plugins" SkipUnchangedFiles="true" />
   </Target>
-
   <!-- Fody -->
-  <Import
-    Project="packages\Fody.6.9.3\build\Fody.targets"
-    Condition="Exists('packages\Fody.6.9.3\build\Fody.targets')" />
-
+  <Import Project="packages\Fody.6.9.3\build\Fody.targets" Condition="Exists('packages\Fody.6.9.3\build\Fody.targets')" />
   <!-- Verify NuGet build dependencies -->
-  <Target
-    Name="EnsureNuGetPackageBuildImports"
-    BeforeTargets="PrepareForBuild">
-
+  <Target Name="EnsureNuGetPackageBuildImports" BeforeTargets="PrepareForBuild">
     <PropertyGroup>
       <ErrorText>
         This project references NuGet package(s) that are missing on this computer.
@@ -170,28 +126,11 @@
         The missing file is {0}.
       </ErrorText>
     </PropertyGroup>
-
-    <Error
-      Condition="!Exists('packages\Fody.6.9.3\build\Fody.targets')"
-      Text="$([System.String]::Format('$(ErrorText)', 'packages\Fody.6.9.3\build\Fody.targets'))" />
-
-    <Error
-      Condition="!Exists('packages\Costura.Fody.6.2.0\build\Costura.Fody.props')"
-      Text="$([System.String]::Format('$(ErrorText)', 'packages\Costura.Fody.6.2.0\build\Costura.Fody.props'))" />
-
-    <Error
-      Condition="!Exists('packages\Costura.Fody.6.2.0\build\Costura.Fody.targets')"
-      Text="$([System.String]::Format('$(ErrorText)', 'packages\Costura.Fody.6.2.0\build\Costura.Fody.targets'))" />
-
-    <Error
-      Condition="!Exists('packages\EmbedIO.3.5.2\lib\netstandard2.0\EmbedIO.dll')"
-      Text="$([System.String]::Format('$(ErrorText)', 'packages\EmbedIO.3.5.2\lib\netstandard2.0\EmbedIO.dll'))" />
-
+    <Error Condition="!Exists('packages\Fody.6.9.3\build\Fody.targets')" Text="$([System.String]::Format('$(ErrorText)', 'packages\Fody.6.9.3\build\Fody.targets'))" />
+    <Error Condition="!Exists('packages\Costura.Fody.6.2.0\build\Costura.Fody.props')" Text="$([System.String]::Format('$(ErrorText)', 'packages\Costura.Fody.6.2.0\build\Costura.Fody.props'))" />
+    <Error Condition="!Exists('packages\Costura.Fody.6.2.0\build\Costura.Fody.targets')" Text="$([System.String]::Format('$(ErrorText)', 'packages\Costura.Fody.6.2.0\build\Costura.Fody.targets'))" />
+    <Error Condition="!Exists('packages\EmbedIO.3.5.2\lib\netstandard2.0\EmbedIO.dll')" Text="$([System.String]::Format('$(ErrorText)', 'packages\EmbedIO.3.5.2\lib\netstandard2.0\EmbedIO.dll'))" />
   </Target>
-
   <!-- Costura target -->
-  <Import
-    Project="packages\Costura.Fody.6.2.0\build\Costura.Fody.targets"
-    Condition="Exists('packages\Costura.Fody.6.2.0\build\Costura.Fody.targets')" />
-
+  <Import Project="packages\Costura.Fody.6.2.0\build\Costura.Fody.targets" Condition="Exists('packages\Costura.Fody.6.2.0\build\Costura.Fody.targets')" />
 </Project>
