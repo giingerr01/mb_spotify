@@ -11,8 +11,7 @@ using System.Net.Http;
 using System.Drawing;
 using System.Security.Cryptography;
 using Newtonsoft.Json;
-using System.Linq.Expressions; // Added for JSON serialization
-
+using System.Linq.Expressions;
 
 namespace MusicBeePlugin
 {

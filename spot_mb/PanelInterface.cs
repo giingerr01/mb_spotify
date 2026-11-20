@@ -27,7 +27,7 @@ namespace MusicBeePlugin
             about.PluginInfoVersion = PluginInfoVersion;
             about.Name = "mb_Spotify_Plugin";
             about.Description = "This plugin integrates Spotify with MusicBee.";
-            about.Author = "zkhcohen";
+            about.Author = "giingerr01";
             about.TargetApplication = "Spotify Plugin";
             about.Type = PluginType.PanelView;
             about.VersionMajor = 4;
