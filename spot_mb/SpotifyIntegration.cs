@@ -36,15 +36,24 @@ namespace MusicBeePlugin
         {
             try
             {
-                if (panel == null)
+                if (panel == null || panel.IsDisposed || _panelDisposed)
                 {
                     return;
                 }
 
                 if (panel.InvokeRequired)
                 {
+                    if (!panel.IsHandleCreated)
+                    {
+                        return;
+                    }
+
                     panel.BeginInvoke((MethodInvoker)(() =>
                     {
+                        if (panel == null || panel.IsDisposed || _panelDisposed)
+                        {
+                            return;
+                        }
                         mbApiInterface.MB_RefreshPanels();
                         panel.Invalidate();
                     }));
@@ -58,6 +67,41 @@ namespace MusicBeePlugin
             catch (Exception)
             {
                 // Ingore ui refresh failures so the plugin can still run.
+            }
+        }
+
+        private void PostToUi(Action action)
+        {
+            try
+            {
+                if (panel == null || panel.IsDisposed || _panelDisposed)
+                {
+                    return;
+                }
+
+                if (panel.InvokeRequired)
+                {
+                    if (!panel.IsHandleCreated)
+                    {
+                        return;
+                    }
+                    panel.BeginInvoke((Action)(() =>
+                    {
+                        if (panel == null || panel.IsDisposed || _panelDisposed)
+                        {
+                            return;
+                        }
+                        action();
+                    }));
+                }
+                else
+                {
+                    action();
+                }
+            }
+            catch (Exception ex)
+            {
+                mbApiInterface.MB_Trace("PostToUi failed: " + ex.GetType().Name + " - " + ex.Message);
             }
         }
 
@@ -201,7 +245,7 @@ namespace MusicBeePlugin
             return new SpotifyClient(config);
         }
 
-        async void SpotifyWebAuth()
+        async Task SpotifyWebAuth()
         {
             if (_authInProgress) return;
 
@@ -290,6 +334,7 @@ namespace MusicBeePlugin
                     _codeExchanged = true;
 
                     await server.Stop();
+                    server.Dispose();
                     try
                     {
                         var initialResponse = await new OAuthClient().RequestToken(
@@ -306,10 +351,10 @@ namespace MusicBeePlugin
                         // Save the token encrypted; tell the user if it couldn't be persisted.
                         if (!SaveToken(initialResponse))
                         {
-                            panel.BeginInvoke((Action)(() =>
+                            PostToUi(() =>
                                 MessageBox.Show("Signed in to Spotify, but the login couldn't be saved. " +
                                                 "You'll need to sign in again next time MusicBee starts.",
-                                                "Spotify Plugin")));
+                                                "Spotify Plugin"));
                         }
                         _auth = 1;
 
@@ -317,22 +362,12 @@ namespace MusicBeePlugin
                                     + " "
                                     + mbApiInterface.NowPlaying_GetFileTag(MetaDataType.Artist);
 
-                        panel.BeginInvoke((Action)(async () =>
+                        PostToUi(() =>
                         {
                             _authInProgress = false;
-                            mbApiInterface.MB_RefreshPanels();
-                            panel.Invalidate();
-
-                            try
-                            {
-                                await TrackSearch();
-                            }
-                            catch (APIException ex)
-                            {
-                                System.Diagnostics.Debug.WriteLine($"Search error: {ex.Message}");
-                                mbApiInterface.MB_Trace("TrackSearch (post-auth) failed: " + ex.GetType().Name + " - " + ex.Message);
-                            }
-                        }));
+                            RefreshPanelUi();
+                            _ = TrackSearchSafePostAuth();
+                        });
                     }
                     catch (Exception ex)
                     {
@@ -340,11 +375,11 @@ namespace MusicBeePlugin
                         System.Diagnostics.Debug.WriteLine($"OAuth callback failed: {ex.Message}");
 
                         //making the faiure being displayed and unlockk the paned instead of failing silently
-                        panel.BeginInvoke((Action)(() =>
+                        PostToUi(() =>
                         {
                             panel.Invalidate();
                             MessageBox.Show("Make sure you have premium access to Spotify:\n" + ex.Message, "Authentication Error");
-                        }));
+                        });
                     }
                 };
 
@@ -361,22 +396,43 @@ namespace MusicBeePlugin
             catch (System.Net.WebException)
             {
                 _auth = 0;
+                _authInProgress = false;
+                RefreshPanelUi();
             }
             catch (Exception ex)
             {
                 _auth = 0;
                 _authInProgress = false;
                 Console.WriteLine("Auth error: " + ex.Message);
-                mbApiInterface.MB_RefreshPanels();
-                panel.Invalidate();
+                RefreshPanelUi();
                 return;
             }
             if (!browserOpened)
             {
                 //browserOpened never launched, nothing pending - CloseReason the flag
                 _authInProgress = false;
-                mbApiInterface.MB_RefreshPanels();
-                panel.Invalidate();
+                RefreshPanelUi();
+            }
+        }
+
+        private async Task TrackSearchSafePostAuth()
+        {
+            try
+            {
+                await TrackSearch();
+            }
+            catch (APIException ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Search error: {ex.Message}");
+                mbApiInterface.MB_Trace("TrackSearch (post-auth) failed: " + ex.GetType().Name + " - " + ex.Message);
+            }
+            catch (Exception ex)
+            {
+                mbApiInterface.MB_Trace("TrackSearch (post-auth) failed: " + ex.GetType().Name + " - " + ex.Message);
+            }
+            finally
+            {
+                RefreshPanelUi();
             }
         }
 
@@ -659,8 +715,10 @@ namespace MusicBeePlugin
             }
         }
 
-        public async void SaveTrack()
+        public async Task SaveTrack()
         {
+            if (_libraryActionInProgress || _spotify == null) return;
+            _libraryActionInProgress = true;
             try
             {
                 var track = new LibrarySaveTracksRequest(new List<string> { _trackID });
@@ -682,10 +740,17 @@ namespace MusicBeePlugin
             {
                 Console.WriteLine("Song not found!");
             }
+            finally
+            {
+                _libraryActionInProgress = false;
+                RefreshPanelUi();
+            }
         }
 
-        public async void SaveAlbum()
+        public async Task SaveAlbum()
         {
+            if (_libraryActionInProgress || _spotify == null) return;
+            _libraryActionInProgress = true;
             try
             {
                 var album = new LibrarySaveAlbumsRequest(new List<string> { _albumID });
@@ -707,10 +772,17 @@ namespace MusicBeePlugin
             {
                 Console.WriteLine("Song not found!");
             }
+            finally
+            {
+                _libraryActionInProgress = false;
+                RefreshPanelUi();
+            }
         }
 
-        public async void FollowArtist()
+        public async Task FollowArtist()
         {
+            if (_libraryActionInProgress || _spotify == null) return;
+            _libraryActionInProgress = true;
             try
             {
                 var artist = new FollowRequest(FollowRequest.Type.Artist, new List<string> { _artistID });
@@ -732,10 +804,17 @@ namespace MusicBeePlugin
             {
                 Console.WriteLine("Song not found!");
             }
+            finally
+            {
+                _libraryActionInProgress = false;
+                RefreshPanelUi();
+            }
         }
 
-        public async void RemoveTrack()
+        public async Task RemoveTrack()
         {
+            if (_libraryActionInProgress || _spotify == null) return;
+            _libraryActionInProgress = true;
             try
             {
                 var track = new LibraryRemoveTracksRequest(new List<string> { _trackID });
@@ -757,10 +836,17 @@ namespace MusicBeePlugin
             {
                 Console.WriteLine("Song not found!");
             }
+            finally
+            {
+                _libraryActionInProgress = false;
+                RefreshPanelUi();
+            }
         }
 
-        public async void RemoveAlbum()
+        public async Task RemoveAlbum()
         {
+            if (_libraryActionInProgress || _spotify == null) return;
+            _libraryActionInProgress = true;
             try
             {
                 var album = new LibraryRemoveAlbumsRequest(new List<string> { _albumID });
@@ -782,10 +868,17 @@ namespace MusicBeePlugin
             {
                 Console.WriteLine("Song not found!");
             }
+            finally
+            {
+                _libraryActionInProgress = false;
+                RefreshPanelUi();
+            }
         }
 
-        public async void UnfollowArtist()
+        public async Task UnfollowArtist()
         {
+            if (_libraryActionInProgress || _spotify == null) return;
+            _libraryActionInProgress = true;
             try
             {
                 var artist = new UnfollowRequest(UnfollowRequest.Type.Artist, new List<string> { _artistID });
@@ -806,6 +899,11 @@ namespace MusicBeePlugin
             catch (System.ArgumentOutOfRangeException)
             {
                 Console.WriteLine("Song not found!");
+            }
+            finally
+            {
+                _libraryActionInProgress = false;
+                RefreshPanelUi();
             }
         }
 
