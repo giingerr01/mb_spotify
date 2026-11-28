@@ -9,7 +9,6 @@ using System.Threading.Tasks;
 using System.Threading;
 using System.Net.Http;
 using System.Drawing;
-using System.Security.Cryptography;
 using Newtonsoft.Json;
 using System.Linq.Expressions;
 
@@ -439,6 +438,16 @@ namespace MusicBeePlugin
             lock (_artworkLock)
             {
                 return (_cachedArtworkUrl == forImageUrl) ? _cachedArtwork : null;
+            }
+        }
+
+        public static void ClearArtworkCache()
+        {
+            lock (_artworkLock)
+            {
+                _cachedArtwork?.Dispose();
+                _cachedArtwork = null;
+                _cachedArtworkUrl = null;
             }
         }
 
