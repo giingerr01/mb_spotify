@@ -12,6 +12,10 @@ The most important remaining work is to protect persisted tokens, make authentic
 
 ### 1. Protect saved authentication tokens — High
 
+**Status: Done**
+
+Saved tokens are now stored with Windows DPAPI under the current user. Writes use a temporary file plus atomic replacement, and the legacy plain-text `token.xml` is migrated to `token.dat` and removed. Refreshed tokens are persisted through the same encrypted save path.
+
 `SerializeConfig` writes the token response as readable JSON. Its `rsaKey` parameter is not used, and the token file is named `token.xml` despite containing JSON.
 
 **Recommended fixes**
@@ -83,6 +87,8 @@ Authentication is started from the panel paint handler, and several asynchronous
 **Done when:** repainting the panel has no network or authentication side effects, and asynchronous operations cannot update a disposed panel.
 
 ### 7. Clean up UI and image resources — Low
+
+**Status: Done**
 
 Several `Font` instances are created during panel drawing and are not disposed. The cached artwork bitmap is replaced safely, but it should also be released when the plugin is closed or unloaded.
 
