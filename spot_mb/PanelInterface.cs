@@ -16,8 +16,9 @@ namespace MusicBeePlugin
         public int panelHeight;
         private static string _searchTerm, _path, _legacyTokenPath;
         private static string _clientIdPath;
-        private bool _runOnce = true;
         private static bool _authInProgress = false; // guards against triggering SpotifyWebAuth() twice
+        private static bool _libraryActionInProgress = false;
+        private static bool _panelDisposed = false;
         Font largeBold, mediumRegular, largeRegular, smallRegular, smallBold, iconFont;
 
         public PluginInfo Initialise(IntPtr apiInterfacePtr)
@@ -100,7 +101,13 @@ namespace MusicBeePlugin
             panel.Click += PanelClick;
 
             this.panel = panel;
+            _panelDisposed = false;
             panelHeight = Convert.ToInt32(145 * dpiScaling);
+
+            if (!string.IsNullOrWhiteSpace(_clientID) && !_authInProgress)
+            {
+                panel.BeginInvoke((Action)(() => _ = SpotifyWebAuth()));
+            }
 
             return panelHeight;
 
@@ -137,13 +144,10 @@ namespace MusicBeePlugin
             e.Graphics.Clear(bg);
             panel.Cursor = Cursors.Hand;
 
-            if (_runOnce)
+            if (_authInProgress || _libraryActionInProgress)
             {
-                if (!string.IsNullOrWhiteSpace(_clientID) && !_authInProgress)
-                {
-                    SpotifyWebAuth();
-                }
-                _runOnce = false;
+                TextRenderer.DrawText(e.Graphics, "Working...", largeRegular, new Point(5, 70), text1);
+                return;
             }
 
             if (_auth == 1 && _trackMissing != 1)
@@ -252,7 +256,7 @@ namespace MusicBeePlugin
             }
             else if (!_authInProgress)
             {
-                SpotifyWebAuth();
+                _ = SpotifyWebAuth();
             }
 
             mbApiInterface.MB_RefreshPanels();
@@ -300,7 +304,7 @@ namespace MusicBeePlugin
                 }
                 else if (!_authInProgress)
                 {
-                    SpotifyWebAuth();
+                    _ = SpotifyWebAuth();
                 }
                 _trackMissing = 1;
 
@@ -337,31 +341,25 @@ namespace MusicBeePlugin
 
                 if (point.X > 80 && point.X < this.panel.Width && point.Y < 140 && point.Y > 130)
                 {
-
                     if (_artistLIB)
                     {
-                        UnfollowArtist();
-                        panel.Invalidate();
+                        _ = UnfollowArtist();
                     }
                     else
                     {
-                        FollowArtist();
-                        panel.Invalidate();
+                        _ = FollowArtist();
                     }
-
                 }
                 else if (point.X > 80 && point.X < this.panel.Width && point.Y < 120 && point.Y > 110)
                 {
 
                     if (_albumLIB)
                     {
-                        RemoveAlbum();
-                        panel.Invalidate();
+                        _ = RemoveAlbum();
                     }
                     else
                     {
-                        SaveAlbum();
-                        panel.Invalidate();
+                        _ = SaveAlbum();
                     }
 
                 }
@@ -370,13 +368,11 @@ namespace MusicBeePlugin
 
                     if (_trackLIB)
                     {
-                        RemoveTrack();
-                        panel.Invalidate();
+                        _ = RemoveTrack();
                     }
                     else
                     {
-                        SaveTrack();
-                        panel.Invalidate();
+                        _ = SaveTrack();
                     }
 
                 }
@@ -387,48 +383,56 @@ namespace MusicBeePlugin
 
         public async void ReceiveNotification(string sourceFileUrl, NotificationType type)
         {
-            if (panel == null)
+            if (panel == null || panel.IsDisposed || _panelDisposed)
             {
                 return;
             }
 
-            switch (type)
+            try
             {
+                switch (type)
+                {
 
-                case NotificationType.TrackChanged:
+                    case NotificationType.TrackChanged:
 
-                    _num = 0;
+                        _num = 0;
 
-                    string title = mbApiInterface.NowPlaying_GetFileTag(MetaDataType.TrackTitle);
+                        string title = mbApiInterface.NowPlaying_GetFileTag(MetaDataType.TrackTitle);
 
-                    string artist = mbApiInterface.NowPlaying_GetFileTag(MetaDataType.Artist);
+                        string artist = mbApiInterface.NowPlaying_GetFileTag(MetaDataType.Artist);
 
-                    if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(artist))
-                    {
-                        _trackMissing = 1;
+                        if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(artist))
+                        {
+                            _trackMissing = 1;
+                            RefreshPanelUi();
+                            return;
+                        }
+
+                        string newSearchTerm = title + " " + artist;
+
+                        // avoids the extra API traffic entirely.
+                        if (newSearchTerm == _searchTerm && _trackMissing == 0)
+                        {
+                            return;
+                        }
+
+                        _searchTerm = newSearchTerm;
+                        _trackMissing = 0;
+
+                        if (_auth == 1)
+                        {
+                            await TrackSearch();
+                            RefreshPanelUi();
+                        }
+
                         RefreshPanelUi();
-                        return;
-                    }
-
-                    string newSearchTerm = title + " " + artist;
-
-                    // avoids the extra API traffic entirely.
-                    if (newSearchTerm == _searchTerm && _trackMissing == 0)
-                    {
-                        return;
-                    }
-
-                    _searchTerm = newSearchTerm;
-                    _trackMissing = 0;
-
-                    if (_auth == 1)
-                    {
-                        await TrackSearch();
-                        mbApiInterface.MB_RefreshPanels();
-                    }
-
-                    panel.Invalidate();
-                    break;
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                mbApiInterface.MB_Trace("ReceiveNotification failed: " + ex.GetType().Name + " - " + ex.Message);
+                RefreshPanelUi();
             }
         }
 
@@ -436,6 +440,7 @@ namespace MusicBeePlugin
         {
             if (disposing)
             {
+                _panelDisposed = true;
                 if (panel != null)
                 {
                     panel.Paint -= DrawPanel;
