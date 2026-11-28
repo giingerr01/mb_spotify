@@ -76,6 +76,10 @@ The plugin caches search responses, but a successful track search also performs 
 
 ### 6. Keep UI updates safe and predictable — Medium
 
+**Status: Done**
+
+Authentication now starts from panel creation or an explicit click/re-authentication action rather than from painting. UI refreshes use a thread-safe helper that rejects disposed or non-created controls, callback updates are guarded, and busy state prevents duplicate authentication/library actions. Core asynchronous playlist and library operations now return `Task`; the remaining notification and OAuth callback `async void` paths are event-handler-required and contain explicit exception handling.
+
 Authentication is started from the panel paint handler, and several asynchronous event paths update controls or invoke MusicBee APIs. This makes UI lifecycle issues harder to reason about and can leave the panel stale if a control is disposed during an operation.
 
 **Recommended fixes**
