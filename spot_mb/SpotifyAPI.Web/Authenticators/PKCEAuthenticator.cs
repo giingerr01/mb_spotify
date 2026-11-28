@@ -1,8 +1,6 @@
 using System;
-using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using Newtonsoft.Json;
 using SpotifyAPI.Web.Http;
 
 namespace SpotifyAPI.Web
@@ -55,15 +53,6 @@ namespace SpotifyAPI.Web
     /// </summary>
     private readonly SemaphoreSlim _refreshLock = new SemaphoreSlim(1, 1);
 
-    public void SerializeConfig(PKCETokenResponse data)
-    {
-      string json = JsonConvert.SerializeObject(data, Newtonsoft.Json.Formatting.Indented);
-      using (StreamWriter file = new StreamWriter(Path, false))
-      {
-        file.Write(json);
-      }
-    }
-
     public async Task Apply(IRequest request, IAPIConnector apiConnector)
     {
       Ensure.ArgumentNotNull(request, nameof(request));
@@ -88,7 +77,6 @@ namespace SpotifyAPI.Web
             InitialToken.TokenType = refreshedToken.TokenType;
             InitialToken.RefreshToken = refreshedToken.RefreshToken;
 
-            SerializeConfig(InitialToken);
             TokenRefreshed?.Invoke(this, InitialToken);
           }
         }
