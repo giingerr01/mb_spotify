@@ -49,6 +49,23 @@ All notable changes to `mb_Spotify-Plugin` are documented here.
 
 # 2026 — Current Maintenance
 
+### November 28, 2026 — Authentication, Async, and Resource-Safety Improvements
+
+**Commits:** `45ce2bd`, `54d06495`, `bc5e39dc`, `7e91cd01`, `d372c770`, `45e1bd36`, `bd22187f`, `ff63fd3b`
+
+* Improved authentication startup and re-authentication handling without triggering authentication from panel painting.
+* Added thread-safe panel refresh helpers and checks for disposed or non-created controls.
+* Prevented duplicate authentication and library actions while an operation is in progress.
+* Converted core playlist and library operations from `async void` paths to `Task`-based methods.
+* Added explicit exception handling for notification and OAuth callback event paths.
+* Improved UI state management and panel notifications during track, artist, and album changes.
+* Enhanced Spotify integration error handling and UI thread safety.
+* Added disposal and cleanup for fonts and artwork resources.
+* Removed unused PKCE authentication serialization code and cleaned up imports.
+* Updated the project improvement report to document completed authentication and UI resource-cleanup work.
+
+---
+
 ### September 7, 2026 — Cache Concurrency & Diagnostics
 
 **Commits:** `3ee262d`, `fdd5b57`, `7000ceb`
@@ -223,7 +240,7 @@ The API logging became an important debugging tool for identifying real HTTP req
 * Removed temporary debug message boxes after diagnosing authentication and search behavior.
 * Investigated asynchronous authentication and track-search behavior.
 
-The debugging process revealed that MusicBee could trigger multiple asynchronous track-search operations close together, making shared search state vulnerable to being overwritten by newer track changes.
+The debugging process revealed that MusicBee could trigger multiple asynchronous track-search operations close together, making shared search state vulnerable to being overwritten by newer track-search requests. This issue was addressed through search generation tracking and stale-result prevention.
 
 ---
 
