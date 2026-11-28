@@ -388,7 +388,7 @@ namespace MusicBeePlugin
 
 			{
 
-				RefreshAllMemberships();
+				_ = RefreshAllMemberships();
 
 				return true;
 
@@ -419,7 +419,7 @@ namespace MusicBeePlugin
 				Rectangle moreButton = new Rectangle(sliderBounds.Right - 80, buttonY, 70, 25);
 				if (moreButton.Contains(clickPoint))
 				{
-					LoadMorePlaylists();
+					_ = LoadMorePlaylists();
 					return true;
 				}
 			}
@@ -449,7 +449,7 @@ namespace MusicBeePlugin
 
 						if (buttonBounds.Contains(clickPoint))
 						{
-							HandleAddRemoveClick(_visiblePlaylists[i]);
+							_ = HandleAddRemoveClick(_visiblePlaylists[i]);
 							return true;
 						}
 						else
@@ -505,7 +505,7 @@ namespace MusicBeePlugin
 			}
 		}
 
-		private async void LoadMorePlaylists()
+		private async Task LoadMorePlaylists()
 		{
 
 			if (_loadingMorePlaylists) return;
@@ -550,21 +550,21 @@ namespace MusicBeePlugin
 			}
 		}
 
-		private async void HandleAddRemoveClick(SimplePlaylist playlist)
+		private async Task HandleAddRemoveClick(SimplePlaylist playlist)
 		{
 			bool? isMember = await _cacheManager.IsTrackInPlaylistAsync(playlist.Id, BuildTrackUri(_trackID));
 
 			if (isMember ?? false)
 			{
-				RemoveTrackFromPlaylist(playlist);
+				await RemoveTrackFromPlaylist(playlist);
 			}
 			else
 			{
-				AddTrackToPlaylist(playlist);
+				await AddTrackToPlaylist(playlist);
 			}
 		}
 
-		private async void RefreshAllMemberships()
+		private async Task RefreshAllMemberships()
 		{
 			if (_refreshingSliderMemberships || _visiblePlaylists == null || _visiblePlaylists.Count == 0)
 			{
@@ -618,11 +618,11 @@ namespace MusicBeePlugin
 					{
 						if (_trackInSelectedPlaylist)
 						{
-							RemoveTrackFromPlaylist(_selectedPlaylist);
+							_ = RemoveTrackFromPlaylist(_selectedPlaylist);
 						}
 						else
 						{
-							AddTrackToPlaylist(_selectedPlaylist);
+							_ = AddTrackToPlaylist(_selectedPlaylist);
 						}
 					}
 					return true;
@@ -833,7 +833,7 @@ namespace MusicBeePlugin
 			return uris;
 		}
 
-		private async void AddTrackToPlaylist(SimplePlaylist playlist)
+		private async Task AddTrackToPlaylist(SimplePlaylist playlist)
 		{
 			if (_playlistActionInProgress || playlist == null || string.IsNullOrWhiteSpace(_trackID))
 			{
@@ -916,7 +916,7 @@ namespace MusicBeePlugin
 			}
 		}
 
-		private async void RemoveTrackFromPlaylist(SimplePlaylist playlist)
+		private async Task RemoveTrackFromPlaylist(SimplePlaylist playlist)
 		{
 			if (_playlistActionInProgress || playlist == null || string.IsNullOrWhiteSpace(_trackID))
 			{
