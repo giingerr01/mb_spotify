@@ -18,7 +18,7 @@ namespace MusicBeePlugin
         private static string _clientIdPath;
         private bool _runOnce = true;
         private static bool _authInProgress = false; // guards against triggering SpotifyWebAuth() twice
-        Font largeBold, smallRegular, smallBold, iconFont;
+        Font largeBold, mediumRegular, largeRegular, smallRegular, smallBold, iconFont;
 
         public PluginInfo Initialise(IntPtr apiInterfacePtr)
         {
@@ -82,10 +82,16 @@ namespace MusicBeePlugin
 
         public int OnDockablePanelCreated(Control panel)
         {
+            if (panel == null)
+            {
+                return 0;
+            }
 
             float dpiScaling = 0;
 
             largeBold = new Font(panel.Font.FontFamily, 9, FontStyle.Bold);
+            mediumRegular = new Font(panel.Font.FontFamily, 12);
+            largeRegular = new Font(panel.Font.FontFamily, 14);
             smallRegular = new Font(panel.Font.FontFamily, 8);
             smallBold = new Font(panel.Font.FontFamily, 8, FontStyle.Bold);
             iconFont = new Font("Segoe UI Symbol", 14);
@@ -203,17 +209,17 @@ namespace MusicBeePlugin
             }
             else if (_auth == 1 && _trackMissing == 1)
             {
-                TextRenderer.DrawText(e.Graphics, "No Track Found!", new Font(panel.Font.FontFamily, 12), new Point(5, 70), text1);
+                TextRenderer.DrawText(e.Graphics, "No Track Found!", mediumRegular, new Point(5, 70), text1);
             }
             else if (_auth == 0)
             {
                 if (string.IsNullOrWhiteSpace(_clientID))
                 {
-                    TextRenderer.DrawText(e.Graphics, "Please Click Here to \nSet Up Your Spotify App.", new Font(panel.Font.FontFamily, 14), new Point(4, 50), text1);
+                    TextRenderer.DrawText(e.Graphics, "Please Click Here to \nSet Up Your Spotify App.", largeRegular, new Point(4, 50), text1);
                 }
                 else
                 {
-                    TextRenderer.DrawText(e.Graphics, "Please Click Here to \nAuthenticate Spotify.", new Font(panel.Font.FontFamily, 14), new Point(4, 50), text1);
+                    TextRenderer.DrawText(e.Graphics, "Please Click Here to \nAuthenticate Spotify.", largeRegular, new Point(4, 50), text1);
                 }
             }
 
@@ -426,12 +432,41 @@ namespace MusicBeePlugin
             }
         }
 
+        private void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                if (panel != null)
+                {
+                    panel.Paint -= DrawPanel;
+                    panel.Click -= PanelClick;
+                }
+
+                largeBold?.Dispose();
+                mediumRegular?.Dispose();
+                largeRegular?.Dispose();
+                iconFont?.Dispose();
+                smallRegular?.Dispose();
+                smallBold?.Dispose();
+                largeBold = mediumRegular = largeRegular = smallRegular = smallBold = iconFont = null;
+            }
+        }
+
+        public void Dispose()
+        {
+            Dispose(true);
+            GC.SuppressFinalize(this);
+        }
+
+
         public void SaveSettings()
         {
         }
 
         public void Close(PluginCloseReason reason)
         {
+            ClearArtworkCache();
+            Dispose();
         }
 
         public void Uninstall()
