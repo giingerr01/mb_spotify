@@ -4,6 +4,28 @@ All notable changes to `mb_Spotify-Plugin` are documented here.
 
 # Releases & Tags
 
+### October 28, 2026 — `v4.1.0`
+
+**Tag:** `v4.1.0`
+**Commit:** `b2ec18e`
+
+* Added minor security improvements for token handling.
+* Improved error feedback for users.
+* Reduced repeated authentication attempts during a session.
+
+---
+
+### September 9, 2026 — `v4.0.0`
+
+**Tag:** `v4.0.0`
+**Commit:** `644b37a`
+
+* Added integrated Spotify playlist management with live track counts and add/remove actions.
+* Introduced persistent playlist and membership caching with synchronization and cache invalidation.
+* Improved PKCE authentication, token persistence and renewal, track search, startup stability, diagnostics, and deployment.
+
+---
+
 ### August 17, 2026 — `v3.2.0`
 
 **Tag:** `v3.2.0`
@@ -26,7 +48,7 @@ All notable changes to `mb_Spotify-Plugin` are documented here.
 
 ---
 
-### August 13, 2026 — `v3.0.1`
+### August 12, 2026 — `v3.0.1`
 
 **Tag:** `v3.0.1`
 **Commit:** `9b666d5`
@@ -240,7 +262,7 @@ The API logging became an important debugging tool for identifying real HTTP req
 * Removed temporary debug message boxes after diagnosing authentication and search behavior.
 * Investigated asynchronous authentication and track-search behavior.
 
-The debugging process revealed that MusicBee could trigger multiple asynchronous track-search operations close together, making shared search state vulnerable to being overwritten by newer track-search requests. This issue was addressed through search generation tracking and stale-result prevention.
+The debugging process revealed that MusicBee could trigger multiple asynchronous track-search operations close together, making shared search state vulnerable to being overwritten by newer track-search requests.
 
 ---
 
