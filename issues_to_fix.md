@@ -6,7 +6,7 @@ This report lists practical fixes and improvements for the Spotify plugin within
 
 The plugin already includes several useful safeguards: PKCE authentication, protection against duplicate authentication attempts, stale-search protection, search-result caching, artwork caching, and diagnostic logging.
 
-The most important remaining work is to protect persisted tokens, make authentication and API failures visible and recoverable, and prevent failed library checks from being shown as negative results.
+The most important remaining work is to harden authentication recovery and callback validation, improve track matching, reduce repeated requests, and add focused regression tests.
 
 ## Recommended improvements
 
@@ -40,6 +40,10 @@ The authentication flow has several broad catches that silently fall back or wri
 **Done when:** each login attempt either succeeds or returns the panel to a usable state with a clear next step; unrelated or stale callbacks cannot complete the active login.
 
 ### 3. Distinguish API failures from “not found” and “not saved” — High
+
+**Status: Done**
+
+Search failures now use a separate `_trackSearchError` state instead of `_trackMissing`, so they are shown as a Spotify service problem rather than as a genuine no-match result. Library and follow checks use nullable status values; failed checks display “Status unavailable” and are not offered as confirmed saved or followed actions. Repeated track notifications now retry the same search after a transient search failure, and expired or revoked saved tokens are cleared so the panel can prompt authentication again.
 
 Search/API exceptions currently set `_trackMissing`, which is also used for a genuine no-results response. Library-check helper methods return `false` when a request fails, making an unknown result appear as “not saved” or “not followed.”
 
