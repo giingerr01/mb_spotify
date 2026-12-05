@@ -20,6 +20,8 @@ namespace MusicBeePlugin
         private static bool _codeExchanged = false;
         private static int _auth, _num, _trackMissing = 0;
         private static bool _trackLIB, _albumLIB, _artistLIB = false;
+        private static bool _trackLIBKnown, _albumLIBKnown, _artistLIBKnown = false;
+        private static bool _trackSearchError = false;
         private static string _title, _album, _artist, _trackID, _albumID, _artistID, _imageURL;
         private static string _clientID;
         private static long _searchGeneration = 0;
@@ -277,16 +279,32 @@ namespace MusicBeePlugin
                         }
                         catch (APIException apiEx)
                         {
-                            _trackMissing = 1;
+                            int statusCode = apiEx.Response == null ? 0 : (int)apiEx.Response.StatusCode;
+                            if (statusCode == 401)
+                            {
+                                mbApiInterface.MB_Trace("Saved Spotify token was revoked or expired; clearing it.");
+                                DeleteSavedToken();
+                                _spotify = null;
+                                _auth = 0;
+                                _trackMissing = 1;
+                                _trackSearchError = false;
+                                _trackLIBKnown = _albumLIBKnown = _artistLIBKnown = false;
+                            }
+                            else
+                            {
+                                _trackMissing = 0;
+                                _trackSearchError = true;
+                                _auth = 1;
+                            }
                             _trackLIB = _albumLIB = _artistLIB = false;
-                            _auth = 1;
-
-                            var status = apiEx.Response?.StatusCode.ToString() ?? "unknown";
-                            var body = apiEx.Response?.Body ?? "(no body)";
-                            mbApiInterface.MB_Trace($"TrackSearch failed: APIException {status} - {body}");
+                            _trackLIBKnown = _albumLIBKnown = _artistLIBKnown = false;
 
                             RefreshPanelUi();
-                            return;
+
+                            if (statusCode != 401)
+                            {
+                                return;
+                            }
                         }
                     }
                 }
@@ -510,12 +528,14 @@ namespace MusicBeePlugin
         public async Task<FullTrack> TrackSearch()
         {
             long myGeneration = Interlocked.Increment(ref _searchGeneration);
+            _trackSearchError = false;
 
             if (string.IsNullOrWhiteSpace(_searchTerm))
             {
                 if (IsCurrentSearch(myGeneration))
                 {
                     _trackMissing = 1;
+                    _trackSearchError = false;
                     _auth = 1;
                     RefreshPanelUi();
                 }
@@ -525,6 +545,8 @@ namespace MusicBeePlugin
             if (_spotify == null)
             {
                 _trackMissing = 1;
+                _trackSearchError = false;
+                _trackLIBKnown = _albumLIBKnown = _artistLIBKnown = false;
                 RefreshPanelUi();
                 return null;
             }
@@ -568,7 +590,9 @@ namespace MusicBeePlugin
                     _title = _artist = _album = null;
                     _trackID = _albumID = _artistID = _imageURL = null;
                     _trackMissing = 1;
+                    _trackSearchError = false;
                     _trackLIB = _albumLIB = _artistLIB = false;
+                    _trackLIBKnown = _albumLIBKnown = _artistLIBKnown = false;
                     _auth = 1;
                     RefreshPanelUi();
                     return null;
@@ -608,7 +632,9 @@ namespace MusicBeePlugin
                     : null;
 
                 _trackMissing = 0;
+                _trackSearchError = false;
                 _auth = 1;
+                _trackLIBKnown = _albumLIBKnown = _artistLIBKnown = false;
                 OnPlaylistWidgetTrackChanged();
                 RefreshPanelUi();
 
@@ -625,33 +651,33 @@ namespace MusicBeePlugin
                         new List<string> { _artistID }
                     );
 
-                    async Task<bool> SafeCheckTracks()
+                    async Task<bool?> SafeCheckTracks()
                     {
-                        try { return (await _spotify.Library.CheckTracks(tracks))[0]; }
+                        try { return (bool?)(await _spotify.Library.CheckTracks(tracks))[0]; }
                         catch (Exception ex)
                         {
                             mbApiInterface.MB_Trace("TrackSearch (CheckTracks) failed: " + ex.GetType().Name + " - " + ex.Message);
-                            return false;
+                            return null;
                         }
                     }
 
-                    async Task<bool> SafeCheckAlbums()
+                    async Task<bool?> SafeCheckAlbums()
                     {
-                        try { return (await _spotify.Library.CheckAlbums(albums))[0]; }
+                        try { return (bool?)(await _spotify.Library.CheckAlbums(albums))[0]; }
                         catch (Exception ex)
                         {
                             mbApiInterface.MB_Trace("TrackSearch (CheckAlbums) failed: " + ex.GetType().Name + " - " + ex.Message);
-                            return false;
+                            return null;
                         }
                     }
 
-                    async Task<bool> SafeCheckArtist()
+                    async Task<bool?> SafeCheckArtist()
                     {
-                        try { return (await _spotify.Follow.CheckCurrentUser(artist))[0]; }
+                        try { return (bool?)(await _spotify.Follow.CheckCurrentUser(artist))[0]; }
                         catch (Exception ex)
                         {
                             mbApiInterface.MB_Trace("TrackSearch (CheckCurrentUser) failed: " + ex.GetType().Name + " - " + ex.Message);
-                            return false;
+                            return null;
                         }
                     }
 
@@ -661,15 +687,18 @@ namespace MusicBeePlugin
 
                     await Task.WhenAll(trackTask, albumTask, artistTask);
 
-                    bool trackSaved = trackTask.Result;
-                    bool albumSaved = albumTask.Result;
-                    bool artistFollowed = artistTask.Result;
+                    bool? trackSaved = trackTask.Result;
+                    bool? albumSaved = albumTask.Result;
+                    bool? artistFollowed = artistTask.Result;
 
                     if (!IsCurrentSearch(myGeneration)) return null;
 
-                    _trackLIB = trackSaved;
-                    _albumLIB = albumSaved;
-                    _artistLIB = artistFollowed;
+                    _trackLIBKnown = trackSaved.HasValue;
+                    _albumLIBKnown = albumSaved.HasValue;
+                    _artistLIBKnown = artistFollowed.HasValue;
+                    if (trackSaved.HasValue) _trackLIB = trackSaved.Value;
+                    if (albumSaved.HasValue) _albumLIB = albumSaved.Value;
+                    if (artistFollowed.HasValue) _artistLIB = artistFollowed.Value;
                     RefreshPanelUi();
                 }
                 catch (Exception ex)
@@ -687,8 +716,10 @@ namespace MusicBeePlugin
             {
                 if (IsCurrentSearch(myGeneration))
                 {
-                    _trackMissing = 1;
+                    _trackMissing = 0;
+                    _trackSearchError = true;
                     _trackLIB = _albumLIB = _artistLIB = false;
+                    _trackLIBKnown = _albumLIBKnown = _artistLIBKnown = false;
                     _auth = 1;
 
                     var status = apiEx.Response?.StatusCode.ToString() ?? "unknown";
@@ -703,8 +734,10 @@ namespace MusicBeePlugin
             {
                 if (IsCurrentSearch(myGeneration))
                 {
-                    _trackMissing = 1;
+                    _trackMissing = 0;
+                    _trackSearchError = true;
                     _trackLIB = _albumLIB = _artistLIB = false;
+                    _trackLIBKnown = _albumLIBKnown = _artistLIBKnown = false;
                     _auth = 1;
 
                     mbApiInterface.MB_Trace("TrackSearch (search) failed: " + ex.GetType().Name + " - " + ex.Message);
