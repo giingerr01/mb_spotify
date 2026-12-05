@@ -71,6 +71,18 @@ All notable changes to `mb_Spotify-Plugin` are documented here.
 
 # 2026 — Current Maintenance
 
+### December 5, 2026 — API Failure State Separation
+
+* Separated Spotify search/API failures from genuine no-match results.
+* Added distinct unavailable states for track, album, and artist library checks.
+* Prevented failed library checks from appearing as “not saved” or “not followed.”
+* Disabled save/remove/follow actions while an item's library status is unknown.
+* Added UI feedback for transient Spotify service failures.
+* Allowed repeated track notifications to retry searches after a transient API failure.
+* Cleared expired or revoked saved tokens and returned the panel to re-authentication.
+
+---
+
 ### November 28, 2026 — Authentication, Async, and Resource-Safety Improvements
 
 **Commits:** `45ce2bd`, `54d06495`, `bc5e39dc`, `7e91cd01`, `d372c770`, `45e1bd36`, `bd22187f`, `ff63fd3b`
