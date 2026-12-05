@@ -150,7 +150,11 @@ namespace MusicBeePlugin
                 return;
             }
 
-            if (_auth == 1 && _trackMissing != 1)
+            if (_auth == 1 && _trackSearchError)
+            {
+                TextRenderer.DrawText(e.Graphics, "Spotify unavailable.\nPlease try again.", mediumRegular, new Point(5, 70), text1);
+            }
+            else if (_auth == 1 && _trackMissing != 1)
             {
                 if (_playlistSliderOpen)
                 {
@@ -183,7 +187,11 @@ namespace MusicBeePlugin
                         }
                     }
 
-                    if (_trackLIB)
+                    if (!_trackLIBKnown)
+                    {
+                        TextRenderer.DrawText(e.Graphics, "Status unavailable", smallRegular, new Point(80, 85), text1);
+                    }
+                    else if (_trackLIB)
                     {
                         TextRenderer.DrawText(e.Graphics, "♥︎ Saved Track", smallBold, new Point(80, 85), text1);
                     }
@@ -192,7 +200,11 @@ namespace MusicBeePlugin
                         TextRenderer.DrawText(e.Graphics, "♡ Save Track", smallRegular, new Point(80, 85), text1);
                     }
 
-                    if (_albumLIB)
+                    if (!_albumLIBKnown)
+                    {
+                        TextRenderer.DrawText(e.Graphics, "Status unavailable", smallRegular, new Point(80, 105), text1);
+                    }
+                    else if (_albumLIB)
                     {
                         TextRenderer.DrawText(e.Graphics, "♥︎ Saved Album", smallBold, new Point(80, 105), text1);
                     }
@@ -201,7 +213,11 @@ namespace MusicBeePlugin
                         TextRenderer.DrawText(e.Graphics, "♡ Save Album", smallRegular, new Point(80, 105), text1);
                     }
 
-                    if (_artistLIB)
+                    if (!_artistLIBKnown)
+                    {
+                        TextRenderer.DrawText(e.Graphics, "Status unavailable", smallRegular, new Point(80, 125), text1);
+                    }
+                    else if (_artistLIB)
                     {
                         TextRenderer.DrawText(e.Graphics, "+ Following..", smallBold, new Point(80, 125), text1);
                     }
@@ -341,7 +357,8 @@ namespace MusicBeePlugin
 
                 if (point.X > 80 && point.X < this.panel.Width && point.Y < 140 && point.Y > 130)
                 {
-                    if (_artistLIB)
+                    if (!_artistLIBKnown) { }
+                    else if (_artistLIB)
                     {
                         _ = UnfollowArtist();
                     }
@@ -352,8 +369,8 @@ namespace MusicBeePlugin
                 }
                 else if (point.X > 80 && point.X < this.panel.Width && point.Y < 120 && point.Y > 110)
                 {
-
-                    if (_albumLIB)
+                    if (!_albumLIBKnown) { }
+                    else if (_albumLIB)
                     {
                         _ = RemoveAlbum();
                     }
@@ -365,8 +382,8 @@ namespace MusicBeePlugin
                 }
                 else if (point.X > 80 && point.X < this.panel.Width && point.Y < 100 && point.Y > 90)
                 {
-
-                    if (_trackLIB)
+                    if (!_trackLIBKnown) { }
+                    else if (_trackLIB)
                     {
                         _ = RemoveTrack();
                     }
@@ -404,6 +421,8 @@ namespace MusicBeePlugin
                         if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(artist))
                         {
                             _trackMissing = 1;
+                            _trackSearchError = false;
+                            _trackLIBKnown = _albumLIBKnown = _artistLIBKnown = false;
                             RefreshPanelUi();
                             return;
                         }
@@ -411,7 +430,7 @@ namespace MusicBeePlugin
                         string newSearchTerm = title + " " + artist;
 
                         // avoids the extra API traffic entirely.
-                        if (newSearchTerm == _searchTerm && _trackMissing == 0)
+                        if (newSearchTerm == _searchTerm && _trackMissing == 0 && !_trackSearchError)
                         {
                             return;
                         }
