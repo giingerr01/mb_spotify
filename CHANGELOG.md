@@ -17,6 +17,8 @@ No changes are currently recorded for a version after v4.1.1.
 * Improved feedback and retries after transient Spotify API failures, and cleared expired or revoked saved tokens to allow re-authentication.
 * Improved authentication, asynchronous UI safety, and disposal of panel resources.
 * Fixed project references so Release builds use the solution-built Spotify API assemblies instead of Debug outputs.
+
+### Workflow Improvements
 * Added repeatable Release packaging with version, embedded-dependency, and ZIP-content validation.
 * Added Windows CI and tag-triggered GitHub Release workflows, plus installation and release-process documentation.
 
