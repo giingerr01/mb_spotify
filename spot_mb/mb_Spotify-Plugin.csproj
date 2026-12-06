@@ -55,12 +55,6 @@
       <Private>True</Private>
     </Reference>
     <!-- Spotify -->
-    <Reference Include="SpotifyAPI.Web">
-      <HintPath>SpotifyAPI.Web.Auth\bin\Debug\netstandard2.0\SpotifyAPI.Web.dll</HintPath>
-    </Reference>
-    <Reference Include="SpotifyAPI.Web.Auth">
-      <HintPath>SpotifyAPI.Web.Auth\bin\Debug\netstandard2.0\SpotifyAPI.Web.Auth.dll</HintPath>
-    </Reference>
     <!-- Other dependencies -->
     <Reference Include="Swan.Lite, Version=3.1.0.0, Culture=neutral, processorArchitecture=MSIL">
       <HintPath>packages\Unosquare.Swan.Lite.3.1.0\lib\net461\Swan.Lite.dll</HintPath>
@@ -77,6 +71,16 @@
     <Reference Include="System.Data" />
     <Reference Include="System.Net.Http" />
     <Reference Include="System.Xml" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="SpotifyAPI.Web\SpotifyAPI.Web.csproj">
+      <Project>{C222F9E6-9053-49E1-A1A0-F5A409159847}</Project>
+      <Name>SpotifyAPI.Web</Name>
+    </ProjectReference>
+    <ProjectReference Include="SpotifyAPI.Web.Auth\SpotifyAPI.Web.Auth.csproj">
+      <Project>{1C70690B-F28B-415D-BFF2-FCDD34CAD1F0}</Project>
+      <Name>SpotifyAPI.Web.Auth</Name>
+    </ProjectReference>
   </ItemGroup>
   <!-- Source files -->
   <ItemGroup>
@@ -101,18 +105,15 @@
   </ItemGroup>
   <!-- C# build -->
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
-  <!--
-      Copying ONLY the final plugin DLL to MusicBee.
-
-      Costura/Fody embeds the required dependencies into
-      mb_Spotify-Plugin.dll during the build.
-  -->
-  <Target Name="CopyPluginToMusicBee" AfterTargets="Build" Condition="'$(CopyPluginToMusicBee)' != 'false'">
+  <!-- Copy only when a caller explicitly supplies the MusicBee Plugins path. -->
+  <Target Name="CopyPluginToMusicBee" AfterTargets="Build" Condition="'$(CopyPluginToMusicBee)' == 'true'">
+    <Error Condition="'$(MusicBeePluginDirectory)' == ''" Text="Set MusicBeePluginDirectory to the MusicBee Plugins folder when CopyPluginToMusicBee is true." />
+    <MakeDir Directories="$(MusicBeePluginDirectory)" />
     <ItemGroup>
       <PluginFiles Include="$(TargetPath)" />
     </ItemGroup>
     <Message Text="Copying final plugin DLL to MusicBee Plugins directory..." Importance="high" />
-    <Copy SourceFiles="@(PluginFiles)" DestinationFolder="$(USERPROFILE)\Desktop\MusicBee\Plugins" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(PluginFiles)" DestinationFolder="$(MusicBeePluginDirectory)" SkipUnchangedFiles="true" />
   </Target>
   <!-- Fody -->
   <Import Project="packages\Fody.6.9.3\build\Fody.targets" Condition="Exists('packages\Fody.6.9.3\build\Fody.targets')" />
