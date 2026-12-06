@@ -19,15 +19,14 @@ if (-not $versionMatch -or $versionMatch.Matches[0].Groups['version'].Value -ne 
 }
 
 if (-not $SkipBuild) {
-    $nuget = Get-Command nuget.exe -ErrorAction Stop
-    $msbuild = Get-Command msbuild.exe -ErrorAction Stop
+    $dotnet = Get-Command dotnet -ErrorAction Stop
 
-    & $nuget.Source restore $solutionPath -NonInteractive
+    & $dotnet.Source msbuild $solutionPath /t:Restore /p:RestorePackagesConfig=true /p:Configuration=Release '/p:Platform=Any CPU' /v:minimal
     if ($LASTEXITCODE -ne 0) {
         throw "NuGet restore failed with exit code $LASTEXITCODE."
     }
 
-    & $msbuild.Source $solutionPath /m /p:Configuration=Release '/p:Platform=Any CPU' /p:CopyPluginToMusicBee=false /v:minimal
+    & $dotnet.Source msbuild $solutionPath /m /p:Configuration=Release '/p:Platform=Any CPU' /p:CopyPluginToMusicBee=false /v:minimal
     if ($LASTEXITCODE -ne 0) {
         throw "Release build failed with exit code $LASTEXITCODE."
     }
@@ -48,8 +47,7 @@ $requiredEmbeddedDependencies = @(
     'costura.newtonsoft.json.dll.compressed',
     'costura.spotifyapi.web.dll.compressed',
     'costura.spotifyapi.web.auth.dll.compressed',
-    'costura.swan.lite.dll.compressed',
-    'costura.system.valuetuple.dll.compressed'
+    'costura.swan.lite.dll.compressed'
 )
 $embeddedResources = $assembly.GetManifestResourceNames()
 foreach ($dependency in $requiredEmbeddedDependencies) {

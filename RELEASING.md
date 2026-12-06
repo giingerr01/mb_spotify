@@ -17,18 +17,19 @@ The Release workflow rejects a tag unless its version exactly matches `AssemblyF
 
 ## 2. Build and check the package locally
 
-In a Visual Studio Developer PowerShell with NuGet and .NET tools available, restore and build Release:
+With the .NET SDK installed, run the package script from the repository root. It restores `packages.config` dependencies, builds Release, and packages the validated binary; a separate `nuget.exe` or `msbuild.exe` on PATH is not required:
 
 ```powershell
-nuget restore .\spot_mb\mb_Spotify-Plugin.sln -NonInteractive
-dotnet msbuild .\spot_mb\mb_Spotify-Plugin.sln /m /p:Configuration=Release /p:Platform="Any CPU" /p:CopyPluginToMusicBee=false /v:minimal
+.\spot_mb\package-release.ps1 -Version 4.1.1
 ```
 
-The expected plugin binary is `spot_mb\bin\Release\mb_Spotify-Plugin.dll`. Package and validate the built binary:
+To package a Release build that you have already built, pass `-SkipBuild`:
 
 ```powershell
 .\spot_mb\package-release.ps1 -Version 4.1.1 -SkipBuild
 ```
+
+The expected plugin binary is `spot_mb\bin\Release\mb_Spotify-Plugin.dll`.
 
 The script checks the compiled version, embedded runtime libraries, and ZIP contents. It creates:
 
