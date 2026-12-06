@@ -1,0 +1,22 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Build mb_Enhanced_Lyrics",
+            "type": "process",
+            "command": "dotnet",
+            "args": [
+                "msbuild",
+                "${workspaceFolder}\\spot_mb\\mb_Spotify-Plugin.csproj",
+                "/t:Build",
+                "/p:Configuration=Debug",
+                "/verbosity:minimal"
+            ],
+            "problemMatcher": "$msCompile",
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            }
+        }
+    ]
+}
