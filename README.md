@@ -1,102 +1,122 @@
 # mb_Spotify Plugin
 
-A Spotify integration plugin for [MusicBee](https://www.getmusicbee.com/).
-
-[⬇️ Skip to Installation & Setup](#installation--setup)
-
-The plugin allows you to interact with your Spotify library directly from MusicBee, including searching for tracks, viewing Spotify track information and artwork, checking library status, and managing playlists with real-time caching.
-
-> **Project status:** Actively maintained and under continued development.
-
----
-
-## See it in action
-
-<details>
-<summary><b>View animated demos & live sync (Click to expand)</b></summary>
-
-<br>
+A Spotify integration plugin for [MusicBee](https://www.getmusicbee.com/). It adds Spotify track search, library status and playlist management to MusicBee.
 
 ![MusicBee showcase](showcase/v4.gif)
-![MusicBee plugin panel](showcase/v4(1).gif)
 
-</details>
+## Installation
 
----
+### Requirements and compatibility
 
-## Screenshots
+- MusicBee running on Windows.
+- The plugin targets **.NET Framework 4.6.2**. The matching .NET Framework runtime (or a later in-place version) must be available to MusicBee.
+- The plugin requests MusicBee **API revision 48 or later**. The API version mapping in the source identifies revisions above 47 as MusicBee 3.0, so MusicBee 3.0 or later is expected. The project does not declare support for a particular Windows release; use a Windows version supported by MusicBee and .NET Framework 4.6.2.
+- The plugin builds as **Any CPU** and contains no architecture-specific native dependency. Install it into the Plugins directory used by your MusicBee installation.
+- A Spotify account and your own Spotify Developer app are needed for authentication. The plugin uses a Client ID and PKCE; it does not need your Spotify Client Secret.
 
-![MusicBee plugin overview](showcase/v4.1.png)
-![MusicBee search and track details](showcase/v4.4.png)
-![MusicBee plugin panel](showcase/v4.3.png)
+The latest published GitHub release is **v4.1.0**. Its compiled release asset is `mb_Spotify-Plugin.7z`:
 
----
+1. Open the [latest GitHub release](https://github.com/giingerr01/mb_spotify/releases/latest).
+2. Download **`mb_Spotify-Plugin.7z`** from the release's **Assets** list.
+3. Do not select **Source code (zip)** or **Source code (tar.gz)**; those are repository snapshots, not the ready-to-install package.
 
-## Video Guide
+No separate, individual DLL download is listed for that release. A new release package can be generated from source using the build steps below.
 
-[Watch Video Tutorial / Setup Guide](https://drive.google.com/file/d/1jwjIQVGokWHqqYz3GwY_MzYJUorF7qDY/view?usp=drive_link)
+### Install the precompiled plugin (recommended)
 
----
+1. Close MusicBee.
+2. Extract `mb_Spotify-Plugin.7z` with 7-Zip.
+3. Copy **`mb_Spotify-Plugin.dll`** into MusicBee's `Plugins` folder. A standard per-user MusicBee installation commonly uses `%APPDATA%\MusicBee\Plugins` (for example, `C:\Users\<you>\AppData\Roaming\MusicBee\Plugins`). A portable installation uses `<MusicBee folder>\Plugins`. Use the Plugins folder for your actual installation; the plugin itself does not choose or create this folder.
+4. Start MusicBee. In **Edit > Preferences > Plugins**, confirm that `mb_Spotify_Plugin` is listed and enabled. Restart MusicBee if it was already running while you copied the DLL.
+5. Open/select the plugin panel. On first use, select **Set Up Spotify App...** from the plugin menu, or click the panel's setup prompt.
+6. Create an app in the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard/). Add this exact redirect URI to the app settings:
 
-## Installation & Setup
+   `http://127.0.0.1:5000/callback`
 
-### 1. Install and Initialize the Plugin
-1. Build the plugin or obtain the latest release files for `mb_Spotify`.
-2. Copy the plugin files into MusicBee's Plugins directory.
-   - *Example Windows path:* `C:\Users\<you>\AppData\Roaming\MusicBee\Plugins`
-3. Open MusicBee and verify that the plugin appears in `Edit > Preferences > Plugins`.
-4. Restart MusicBee.
-5. Select or open the mb_Spotify plugin to start its setup process.
-6. When the plugin prompts you for a **Client ID**, keep the prompt open and continue with the next section.
+7. Copy the app's **Client ID** (not its Client Secret) into the plugin setup dialog and save it. The plugin opens a browser to complete Spotify authorization. The local callback uses port `5000`, which must be available.
+8. Confirm the panel loads Spotify track/library information or playlists after authorization.
 
-### 2. Create and Configure a Spotify Developer App
-Because of Spotify's Developer Mode restrictions, each user must have a premium account and configure their own application.
+The plugin stores the Client ID and encrypted OAuth token in MusicBee's plugin persistent-storage location. The Spotify playlist cache is stored at `%APPDATA%\MusicBee\Spotify\playlists_cache.json`.
 
-1. Sign in to the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard/).
-2. Click **Create an App**. Give it a name (for example, `MusicBee Plugin`) and a brief description.
-3. Add `http://127.0.0.1:5000/callback` as the redirect URI.
-4. Save the app settings and copy its **Client ID**.
-5. Return to MusicBee and paste the **Client ID** into the mb_Spotify setup prompt.
-6. Complete the Spotify authorization flow when prompted.
+### Build from source (developers)
 
-> 🔴 **Security Warning:** The plugin only requires your **Client ID**. Never share your Spotify password or Client Secret with anyone.
+The plugin is C# and implements MusicBee's plugin API: `MusicBeePlugin.Plugin.Initialise` in [`PanelInterface.cs`](spot_mb/PanelInterface.cs) supplies the `PanelView` plugin entry point, using the API interface declared in [`MusicBeeInterface.cs`](spot_mb/MusicBeeInterface.cs). The plugin targets .NET Framework 4.6.2. The solution also builds two SDK-style Spotify API projects targeting .NET 5 and .NET Standard; the plugin consumes their .NET Standard 2.0 assemblies. Costura.Fody embeds the required managed dependencies into `mb_Spotify-Plugin.dll`, so the installed plugin is a single DLL.
 
----
+Install these development tools:
+
+- Visual Studio 2022 with **.NET desktop development**, or the corresponding MSBuild Build Tools.
+- The **.NET Framework 4.6.2 Developer Pack/Targeting Pack**.
+- A .NET SDK for the SDK-style API projects (this source was verified with .NET SDK 10.0.403).
+- The NuGet CLI (`nuget.exe`) for restoring the legacy `packages.config` dependencies.
+
+Run the following in a Visual Studio Developer PowerShell (or a shell where `nuget.exe` and `msbuild.exe` are on `PATH`), from the repository root:
+
+```powershell
+nuget restore .\spot_mb\mb_Spotify-Plugin.sln
+msbuild .\spot_mb\mb_Spotify-Plugin.sln /m /p:Configuration=Release /p:Platform="Any CPU" /p:CopyPluginToMusicBee=false
+```
+
+The command builds the solution's Spotify API projects before the plugin. The output is:
+
+```text
+spot_mb\bin\Release\mb_Spotify-Plugin.dll
+```
+
+The Release configuration is optimized. The project is Any CPU; no x86/x64-specific build switch is required. The DLL is self-contained with respect to the plugin's third-party managed libraries. Do not install the `.pdb`, `.xml`, `.config`, `bin`, or `obj` build files into MusicBee.
+
+To produce the user-facing ZIP package (DLL plus this README, `LICENCE`, and `CHANGELOG.md`), run:
+
+```powershell
+.\spot_mb\package-release.ps1 -Version 4.1.1
+```
+
+The script restores NuGet packages, builds Release, and writes `artifacts\mb_Spotify-Plugin-4.1.1.zip`. The current source version is 4.1.1, prepared after the published v4.1.0; this does **not** create or publish a GitHub release. Attach the ZIP to a GitHub release only after reviewing the release notes and verifying the package.
+
+To have MSBuild copy the built DLL directly to a known MusicBee Plugins folder, opt in and provide its actual path:
+
+```powershell
+msbuild .\spot_mb\mb_Spotify-Plugin.sln /m /p:Configuration=Release /p:Platform="Any CPU" /p:CopyPluginToMusicBee=true /p:MusicBeePluginDirectory="C:\path\to\MusicBee\Plugins"
+```
+
+Copying to a machine-specific directory is disabled by default.
+
+### Configure Spotify
+
+The plugin asks for a Spotify Client ID on first use. Create a Spotify Developer app, register the redirect URI `http://127.0.0.1:5000/callback`, then enter its Client ID in **Set Up Spotify App...**. The authorization flow uses PKCE and a browser; no Client Secret should be entered or shared. The Client ID is saved for later MusicBee sessions. Use **Re-authenticate** from the plugin menu to clear the saved token and authorize again.
+
+### Uninstall
+
+1. Exit MusicBee.
+2. Remove `mb_Spotify-Plugin.dll` from the MusicBee `Plugins` folder.
+3. Restart MusicBee.
+
+Removing the DLL does not remove the plugin's saved Client ID, token, or playlist cache. These are stored separately from the DLL; the plugin does not implement automatic data cleanup on uninstall.
+
+### Troubleshooting
+
+- **Plugin is not listed:** Verify the DLL is in the `Plugins` folder used by this MusicBee installation, that it is enabled in **Edit > Preferences > Plugins**, and that MusicBee has been restarted. Check that the host provides API revision 48 or later.
+- **Plugin fails to initialize or a dependency error appears:** Confirm .NET Framework 4.6.2 or later is available to MusicBee. The release build embeds its third-party managed libraries; a normal installation needs only `mb_Spotify-Plugin.dll`, not separate SpotifyAPI, EmbedIO, Newtonsoft.Json, or Swan DLLs. Re-extract the release asset if the DLL is missing or damaged.
+- **Spotify setup/authentication fails:** Check that the Client ID is correct, the redirect URI matches exactly, and local port 5000 is available. Follow any account-eligibility guidance shown by Spotify or the plugin.
+- **The panel is blank or reports unavailable:** Check MusicBee's connection to Spotify, authorize again if necessary, and try a track with readable title and artist tags.
+- **Logs:** The plugin sends diagnostics through MusicBee's `MB_Trace` API and some debug output through `Debug.WriteLine`. This project does not define a separate log file or a stable log-file location; use MusicBee's available diagnostics when reporting a problem.
+- **Still stuck:** Include your MusicBee version/API compatibility, Windows version, plugin version, and the exact error text in an issue. Do not post Spotify tokens, passwords, or Client Secrets.
 
 ## Features
 
-### Spotify Integration & Library Management
-- **Authentication:** Secure OAuth 2.0 flow using PKCE with persistent tokens, automatic background renewal, and a refreshed login UI.
-- **Playlist Panel & Caching:** Dedicated slider panel to browse your Spotify playlists, view live track counts, and manage playlist items with instant dynamic UI updates.
-- **Track & Library Sync:** Real-time checking and management for saved tracks, saved albums, and followed artist status directly from the MusicBee interface.
-- **Track Search:** Searches Spotify for current playing or selected tracks in MusicBee, fetching high-resolution artwork and track metadata.
+- Spotify track search, artwork, and track/album/artist library status.
+- Playlist browsing, track counts, and add/remove actions.
+- OAuth 2.0 authorization using PKCE with encrypted token persistence.
+- Cached Spotify playlist data and diagnostic tracing.
 
-### Technical Highlights
-- **Single-DLL Deployment:** Packaged using Costura.Fody to embed dependencies (e.g., Newtonsoft.Json, EmbedIO) into a single, clean `.dll` file for simple installation.
-- **Cache Concurrency & Synchronization:** Thread-safe playlist caching with in-memory membership tracking, file-level locking, cache invalidation, and SemaphoreSlim-based refresh coordination to prevent duplicate API requests.
-- **Startup & Failure Protection:** Extended null checks and protective bounds handling during slow MusicBee initialization to prevent `NullReferenceException` and UI crashes.
-- **Search-Generation Control:** Prevents delayed asynchronous background searches from overwriting the UI when quickly skipping through tracks.
-- **Diagnostic Logging:** Dedicated trace logging for API requests, cache operations, and authentication state to simplify troubleshooting.
+## Development and releases
 
----
+- The solution and plugin sources are in [`spot_mb`](spot_mb).
+- The latest published release is v4.1.0; the current source is prepared as v4.1.1. See [`CHANGELOG.md`](CHANGELOG.md) for release history and maintenance notes.
+- Release packages contain the compiled plugin DLL and user-facing documentation. Source code remains available in the repository and GitHub's generated source archives.
 
-## Development
+## License and history
 
-The project is written in **C#** and uses the Spotify Web API for integration.
+This project is licensed under the [MIT License](LICENCE).
 
-### Branches
-- **`main`**: The current stable branch. Contains the latest fully tested working version.
-- **`dev`**: The active development branch. New fixes, experiments, and future improvements are staged here.
-- **`playlist-dev`**: Feature branch for playlist caching, concurrency synchronization, and slider panel UI updates.
-- **`working-baseline`**: A preserved checkpoint representing an earlier known-good state of the plugin.
-
-*(Note: The tag `spotify-stable-pre-framework` identifies the fully working state reached before future framework modernization.)*
-
----
-
-## Project History
-
-- **Original Author:** Zachary Cohen (`zkhcohen`)
-- **Current Maintainer:** Aditya Sharma (Resumed August 2026)
-
-This project is licensed under the [MIT License](LICENCE). The original author's architecture, historical releases, and attribution are strictly preserved in the project history. Permission to continue development and distribute the project under the MIT License was granted by the original author.
+- Original author: Zachary Cohen (`zkhcohen`)
+- Current maintainer: Aditya Sharma
