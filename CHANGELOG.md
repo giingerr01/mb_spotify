@@ -2,13 +2,23 @@
 # CHANGELOG
 All notable changes to `mb_Spotify-Plugin` are documented here.
 
-# Unreleased — v4.1.1
+# Unreleased
 
-* Updated the pending plugin and assembly version after v4.1.0.
-* Fixed project references so Release builds use the solution-built Spotify API assemblies.
-* Added repeatable release packaging and complete installation/build documentation.
+No changes are currently recorded for a version after v4.1.1.
 
 # Releases & Tags
+
+### December 6, 2026 — `v4.1.1` (Prepared; not yet published)
+
+**Status:** Release notes are prepared, but the `v4.1.1` tag has not been pushed and no GitHub Release has been published.
+
+* Improved Spotify failure handling so API errors are distinct from genuine no-match results.
+* Added unavailable states for track, album, and artist library checks; prevented save, remove, and follow actions while status is unknown.
+* Improved feedback and retries after transient Spotify API failures, and cleared expired or revoked saved tokens to allow re-authentication.
+* Improved authentication, asynchronous UI safety, and disposal of panel resources.
+* Fixed project references so Release builds use the solution-built Spotify API assemblies instead of Debug outputs.
+* Added repeatable Release packaging with version, embedded-dependency, and ZIP-content validation.
+* Added Windows CI and tag-triggered GitHub Release workflows, plus installation and release-process documentation.
 
 ### October 28, 2026 — `v4.1.0`
 
