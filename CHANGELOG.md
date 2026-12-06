@@ -2,6 +2,12 @@
 # CHANGELOG
 All notable changes to `mb_Spotify-Plugin` are documented here.
 
+# Unreleased — v4.1.1
+
+* Updated the pending plugin and assembly version after v4.1.0.
+* Fixed project references so Release builds use the solution-built Spotify API assemblies.
+* Added repeatable release packaging and complete installation/build documentation.
+
 # Releases & Tags
 
 ### October 28, 2026 — `v4.1.0`
