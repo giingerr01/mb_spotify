@@ -1,0 +1,125 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and validate release package
+    runs-on: windows-latest
+    steps:
+      - name: Check out source and tags
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Validate version tag
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_NAME -match '^v(?<version>\d+\.\d+\.\d+)$') {
+            $tagVersion = $Matches.version
+          }
+          else {
+            throw "Release tag must use vMAJOR.MINOR.PATCH; got $env:GITHUB_REF_NAME."
+          }
+          $assemblyInfo = Get-Content .\spot_mb\Properties\AssemblyInfo.cs -Raw
+          if ($assemblyInfo -match 'AssemblyFileVersion\("(?<version>\d+\.\d+\.\d+)"\)') {
+            $assemblyVersion = $Matches.version
+          }
+          else {
+            throw 'Could not determine AssemblyFileVersion.'
+          }
+          if ($tagVersion -ne $assemblyVersion) {
+            throw "Tag version $tagVersion does not match AssemblyFileVersion $assemblyVersion."
+          }
+
+      - name: Restore NuGet packages
+        shell: pwsh
+        run: |
+          nuget restore .\spot_mb\mb_Spotify-Plugin.sln -NonInteractive
+          if ($LASTEXITCODE -ne 0) {
+            throw "NuGet restore failed with exit code $LASTEXITCODE."
+          }
+
+      - name: Build Release
+        shell: pwsh
+        run: |
+          dotnet msbuild .\spot_mb\mb_Spotify-Plugin.sln /m /p:Configuration=Release /p:Platform="Any CPU" /p:CopyPluginToMusicBee=false /v:minimal
+          if ($LASTEXITCODE -ne 0) {
+            throw "Release build failed with exit code $LASTEXITCODE."
+          }
+          if (-not (Test-Path .\spot_mb\bin\Release\mb_Spotify-Plugin.dll -PathType Leaf)) {
+            throw "Release plugin DLL was not generated."
+          }
+
+      - name: Run existing test projects
+        shell: pwsh
+        run: |
+          $testProjects = @(Get-ChildItem -Path . -Recurse -File -Filter '*.csproj' |
+            Where-Object {
+              $_.FullName -notmatch '\\(bin|obj)\\' -and
+              ($_.FullName -match '\\tests?\\' -or $_.BaseName -match '(^|[._-])tests?($|[._-])')
+            })
+          if ($testProjects.Count -eq 0) {
+            Write-Host 'No test projects are present in this repository.'
+            exit 0
+          }
+          foreach ($project in $testProjects) {
+            dotnet test $project.FullName --configuration Release
+            if ($LASTEXITCODE -ne 0) {
+              throw "Tests failed for $($project.FullName)."
+            }
+          }
+
+      - name: Package and validate release ZIP
+        shell: pwsh
+        run: |
+          $version = $env:GITHUB_REF_NAME.Substring(1)
+          .\spot_mb\package-release.ps1 -Version $version -SkipBuild
+
+      - name: Upload release package for publishing
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mb-spotify-release-package
+          path: artifacts/mb_Spotify-Plugin-*.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download validated release package
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: mb-spotify-release-package
+          path: artifacts
+
+      - name: Publish release and attach ZIP
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $version = $tag.Substring(1)
+          $archive = Join-Path $PWD "artifacts\mb_Spotify-Plugin-$version.zip"
+          if (-not (Test-Path -LiteralPath $archive -PathType Leaf)) {
+            throw "Validated release ZIP was not downloaded: $archive"
+          }
+          gh release create $tag $archive --repo $env:GITHUB_REPOSITORY --verify-tag --title "mb_Spotify Plugin $tag" --generate-notes
+          if ($LASTEXITCODE -ne 0) {
+            throw "GitHub Release creation failed with exit code $LASTEXITCODE."
+          }
