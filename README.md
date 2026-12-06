@@ -114,6 +114,14 @@ Removing the DLL does not remove the plugin's saved Client ID, token, or playlis
 - The latest published release is v4.1.0; the current source is prepared as v4.1.1. See [`CHANGELOG.md`](CHANGELOG.md) for release history and maintenance notes.
 - Release packages contain the compiled plugin DLL and user-facing documentation. Source code remains available in the repository and GitHub's generated source archives.
 
+### GitHub Actions and publishing a release
+
+The **CI** workflow runs on pushes to `main` and pull requests targeting `main`. It restores packages, builds Release on `windows-latest`, runs test projects if present, validates the self-contained DLL and release ZIP, and uploads the ZIP as a short-lived workflow artifact. This repository currently has no test projects.
+
+The **Release** workflow runs only when a `vMAJOR.MINOR.PATCH` tag is pushed. It checks that the tag matches `AssemblyFileVersion` in `spot_mb/Properties/AssemblyInfo.cs`, builds and validates the package, then creates a GitHub Release with generated notes and attaches the ZIP. A push of a matching version tag publishes a release automatically; ordinary commits and pull requests do not.
+
+See [`RELEASING.md`](RELEASING.md) for the complete release checklist and commands. Do not push a version tag until publication is approved.
+
 ## License and history
 
 This project is licensed under the [MIT License](LICENCE).
