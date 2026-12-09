@@ -34,6 +34,152 @@ namespace MusicBeePlugin
         private static readonly object _artworkLock = new object();
         private static readonly HttpClient _artworkHttpClient = new HttpClient();
 
+        private static string NormalizeTrackText(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return string.Empty;
+            }
+
+            var normalized = new string(value
+                .ToLowerInvariant()
+                .Select(character => char.IsLetterOrDigit(character) ? character : ' ')
+                .ToArray());
+
+            return string.Join(" ", normalized.Split(
+                new[] { ' ' },
+                StringSplitOptions.RemoveEmptyEntries));
+        }
+
+        private static int TrackMatchScore(FullTrack candidate, string expectedTitle, string expectedArtist)
+        {
+            if (candidate == null)
+            {
+                return int.MinValue;
+            }
+
+            string candidateTitle = NormalizeTrackText(candidate.Name);
+            string candidateArtists = NormalizeTrackText(
+                candidate.Artists == null
+                    ? string.Empty
+                    : string.Join(" ", candidate.Artists.Select(candidateArtist => candidateArtist.Name)));
+            string title = NormalizeTrackText(expectedTitle);
+            string normalizedArtist = NormalizeTrackText(expectedArtist);
+
+            int score = 0;
+            if (!string.IsNullOrEmpty(title))
+            {
+                if (candidateTitle == title)
+                {
+                    score += 100;
+                }
+                else if (candidateTitle.Contains(title) || title.Contains(candidateTitle))
+                {
+                    score += 70;
+                }
+                else
+                {
+                    int titleDistance = LevenshteinDistance(candidateTitle, title);
+                    int titleMaxLength = Math.Max(candidateTitle.Length, title.Length);
+                    if (titleMaxLength > 0)
+                    {
+                        score += (int)(30 * (1.0 - ((double)titleDistance / titleMaxLength)));
+                    }
+                }
+            }
+
+            if (!string.IsNullOrEmpty(normalizedArtist))
+            {
+                if (candidateArtists == normalizedArtist)
+                {
+                    score += 100;
+                }
+                else if (candidateArtists.Contains(normalizedArtist) || normalizedArtist.Contains(candidateArtists))
+                {
+                    score += 70;
+                }
+                else
+                {
+                    foreach (string expectedArtistName in normalizedArtist.Split(
+                        new[] { " " },
+                        StringSplitOptions.RemoveEmptyEntries))
+                    {
+                        if (candidateArtists.Contains(expectedArtistName))
+                        {
+                            score += 8;
+                        }
+                    }
+                }
+            }
+
+            string candidateName = candidate.Name == null ? string.Empty : candidate.Name.ToLowerInvariant();
+            string expectedName = (expectedTitle ?? string.Empty).ToLowerInvariant();
+            bool candidateIsVariant = candidateName.Contains("live") ||
+                                      candidateName.Contains("remaster");
+            bool expectedIsVariant = expectedName.Contains("live") ||
+                                     expectedName.Contains("remaster");
+            if (candidateIsVariant && !expectedIsVariant)
+            {
+                score -= 15;
+            }
+
+            return score;
+        }
+
+        private static int LevenshteinDistance(string first, string second)
+        {
+            if (first.Length == 0) return second.Length;
+            if (second.Length == 0) return first.Length;
+
+            int previousRow, currentRow;
+            int[] costs = new int[second.Length + 1];
+            for (int column = 0; column <= second.Length; column++)
+            {
+                costs[column] = column;
+            }
+
+            for (int row = 1; row <= first.Length; row++)
+            {
+                previousRow = costs[0];
+                costs[0] = row;
+
+                for (int column = 1; column <= second.Length; column++)
+                {
+                    currentRow = costs[column];
+                    int insertion = costs[column - 1] + 1;
+                    int deletion = costs[column] + 1;
+                    int substitution = previousRow + (first[row - 1] == second[column - 1] ? 0 : 1);
+                    costs[column] = Math.Min(Math.Min(insertion, deletion), substitution);
+                    previousRow = currentRow;
+                }
+            }
+
+            return costs[second.Length];
+        }
+
+        private static FullTrack SelectBestTrackMatch(IList<FullTrack> candidates, string expectedTitle, string expectedArtist)
+        {
+            if (candidates == null || candidates.Count == 0)
+            {
+                return null;
+            }
+
+            FullTrack bestMatch = candidates[0];
+            int bestScore = int.MinValue;
+
+            for (int index = 0; index < candidates.Count; index++)
+            {
+                int score = TrackMatchScore(candidates[index], expectedTitle, expectedArtist);
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    bestMatch = candidates[index];
+                }
+            }
+
+            return bestMatch;
+        }
+
         private void RefreshPanelUi()
         {
             try
@@ -598,12 +744,10 @@ namespace MusicBeePlugin
                     return null;
                 }
 
-                if (_num < 0 || _num >= track.Tracks.Items.Count)
-                {
-                    _num = 0;
-                }
-
-                var item = track.Tracks.Items[_num];
+                string expectedTitle = mbApiInterface.NowPlaying_GetFileTag(MetaDataType.TrackTitle);
+                string expectedArtist = mbApiInterface.NowPlaying_GetFileTag(MetaDataType.Artist);
+                var item = SelectBestTrackMatch(track.Tracks.Items, expectedTitle, expectedArtist);
+                _num = Math.Max(0, track.Tracks.Items.IndexOf(item));
 
                 _title = Truncate(
                     item.Name,
