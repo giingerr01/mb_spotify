@@ -104,6 +104,7 @@ Removing the DLL does not remove the plugin's saved Client ID, token, or playlis
 ## Features
 
 - Spotify track search, artwork, and track/album/artist library status.
+- Track search results are ranked against MusicBee title and artist tags to prefer the closest match instead of always using Spotify's first result.
 - Playlist browsing, track counts, and add/remove actions.
 - OAuth 2.0 authorization using PKCE with encrypted token persistence.
 - Cached Spotify playlist data and diagnostic tracing.

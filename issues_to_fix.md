@@ -57,6 +57,10 @@ Search/API exceptions currently set `_trackMissing`, which is also used for a ge
 
 ### 4. Improve track matching and search feedback — Medium
 
+**Status: Done**
+
+Track search results are now ranked against MusicBee's current track title and artist tags. Exact title/artist matches rank highest, close title matches and artist overlap are considered, and live/remastered variants are down-ranked when the local tags do not request those variants. The selected result index is synchronized to the ranked match.
+
 Track lookup searches using a combined title-and-artist string and uses the first result by default. This can select the wrong version when there are remasters, live recordings, duplicate titles, or multiple artists.
 
 **Recommended fixes**
