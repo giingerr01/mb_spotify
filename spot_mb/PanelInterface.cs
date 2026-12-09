@@ -20,6 +20,7 @@ namespace MusicBeePlugin
         private static bool _libraryActionInProgress = false;
         private static bool _panelDisposed = false;
         Font largeBold, mediumRegular, largeRegular, smallRegular, smallBold, iconFont;
+        private float _dpiScale = 1.0f;
 
         public PluginInfo Initialise(IntPtr apiInterfacePtr)
         {
@@ -88,21 +89,30 @@ namespace MusicBeePlugin
                 return 0;
             }
 
-            float dpiScaling = 0;
+            using (Graphics graphics = panel.CreateGraphics())
+            {
+                _dpiScale = graphics.DpiX / 96.0f;
+            }
 
-            largeBold = new Font(panel.Font.FontFamily, 9, FontStyle.Bold);
-            mediumRegular = new Font(panel.Font.FontFamily, 12);
-            largeRegular = new Font(panel.Font.FontFamily, 14);
-            smallRegular = new Font(panel.Font.FontFamily, 8);
-            smallBold = new Font(panel.Font.FontFamily, 8, FontStyle.Bold);
-            iconFont = new Font("Segoe UI Symbol", 14);
+            if (_dpiScale <= 0)
+            {
+                _dpiScale = 1.0f;
+            }
+
+            DisposePanelFonts();
+            largeBold = new Font(panel.Font.FontFamily, 9.0f * _dpiScale, FontStyle.Bold);
+            mediumRegular = new Font(panel.Font.FontFamily, 12.0f * _dpiScale);
+            largeRegular = new Font(panel.Font.FontFamily, 14.0f * _dpiScale);
+            smallRegular = new Font(panel.Font.FontFamily, 8.0f * _dpiScale);
+            smallBold = new Font(panel.Font.FontFamily, 8.0f * _dpiScale, FontStyle.Bold);
+            iconFont = new Font("Segoe UI Symbol", 14.0f * _dpiScale);
 
             panel.Paint += DrawPanel;
             panel.Click += PanelClick;
 
             this.panel = panel;
             _panelDisposed = false;
-            panelHeight = Convert.ToInt32(145 * dpiScaling);
+            panelHeight = Math.Max(145, Convert.ToInt32(145 * _dpiScale));
 
             if (!string.IsNullOrWhiteSpace(_clientID) && !_authInProgress)
             {
@@ -466,14 +476,19 @@ namespace MusicBeePlugin
                     panel.Click -= PanelClick;
                 }
 
-                largeBold?.Dispose();
-                mediumRegular?.Dispose();
-                largeRegular?.Dispose();
-                iconFont?.Dispose();
-                smallRegular?.Dispose();
-                smallBold?.Dispose();
-                largeBold = mediumRegular = largeRegular = smallRegular = smallBold = iconFont = null;
+                DisposePanelFonts();
             }
+        }
+
+        private void DisposePanelFonts()
+        {
+            largeBold?.Dispose();
+            mediumRegular?.Dispose();
+            largeRegular?.Dispose();
+            iconFont?.Dispose();
+            smallRegular?.Dispose();
+            smallBold?.Dispose();
+            largeBold = mediumRegular = largeRegular = smallRegular = smallBold = iconFont = null;
         }
 
         public void Dispose()
