@@ -1,4 +1,6 @@
 # mb_Spotify Plugin
+[![CI](https://github.com/giingerr01/mb_Enhanced_Lyrics/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/giingerr01/mb_Enhanced_Lyrics/actions/workflows/ci.yml) [![Release](https://github.com/giingerr01/mb_Enhanced_Lyrics/actions/workflows/release.yml/badge.svg)](https://github.com/giingerr01/mb_Enhanced_Lyrics/actions/workflows/release.yml) [![Latest Release](https://img.shields.io/github/v/release/giingerr01/mb_Enhanced_Lyrics)](https://github.com/giingerr01/mb_Enhanced_Lyrics/releases)
+
 
 A Spotify integration plugin for [MusicBee](https://www.getmusicbee.com/). It adds Spotify track search, library status and playlist management to MusicBee.
 
