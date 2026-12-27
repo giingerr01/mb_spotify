@@ -12,6 +12,10 @@ jobs:
   build:
     name: Build and validate release package
     runs-on: windows-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     steps:
       - name: Check out source and tags
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -87,11 +91,29 @@ jobs:
           $version = $env:GITHUB_REF_NAME.Substring(1)
           .\spot_mb\package-release.ps1 -Version $version -SkipBuild
 
+      - name: Create SHA-256 checksum
+        shell: pwsh
+        run: |
+          $archives = @(Get-ChildItem -Path .\artifacts\mb_Spotify-Plugin-*.zip -File)
+          if ($archives.Count -ne 1) {
+            throw "Expected exactly one release ZIP, found $($archives.Count)."
+          }
+          $archive = $archives[0]
+          $digest = (Get-FileHash -LiteralPath $archive.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content -LiteralPath "$($archive.FullName).sha256" -Value "$digest  $($archive.Name)" -Encoding ascii
+
+      - name: Attest release package provenance
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be
+        with:
+          subject-path: artifacts/mb_Spotify-Plugin-*.zip
+
       - name: Upload release package for publishing
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: mb-spotify-release-package
-          path: artifacts/mb_Spotify-Plugin-*.zip
+          path: |
+            artifacts/mb_Spotify-Plugin-*.zip
+            artifacts/mb_Spotify-Plugin-*.zip.sha256
           if-no-files-found: error
           retention-days: 7
 

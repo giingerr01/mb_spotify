@@ -11,23 +11,24 @@ A Spotify integration plugin for [MusicBee](https://www.getmusicbee.com/). It ad
 ### Requirements and compatibility
 
 - MusicBee running on Windows.
-- The plugin targets **.NET Framework 4.6.2**. The matching .NET Framework runtime (or a later in-place version) must be available to MusicBee.
+- The plugin targets **.NET Framework 4.8**. The matching .NET Framework runtime must be available to MusicBee.
 - The plugin requests MusicBee **API revision 48 or later**. The API version mapping in the source identifies revisions above 47 as MusicBee 3.0, so MusicBee 3.0 or later is expected. The project does not declare support for a particular Windows release; use a Windows version supported by MusicBee and .NET Framework 4.6.2.
 - The plugin builds as **Any CPU** and contains no architecture-specific native dependency. Install it into the Plugins directory used by your MusicBee installation.
 - A Spotify account and your own Spotify Developer app are needed for authentication. The plugin uses a Client ID and PKCE; it does not need your Spotify Client Secret.
 
-The latest published GitHub release is **v4.1.0**. Its compiled release asset is `mb_Spotify-Plugin.7z`:
+The latest published GitHub release is **v4.1.1**. Its compiled release asset is `mb_Spotify-Plugin-4.1.1.zip`:
 
 1. Open the [latest GitHub release](https://github.com/giingerr01/mb_spotify/releases/latest).
-2. Download **`mb_Spotify-Plugin.7z`** from the release's **Assets** list.
+2. Download the versioned **`mb_Spotify-Plugin-<version>.zip`** asset and its `.sha256` checksum from the release's **Assets** list.
 3. Do not select **Source code (zip)** or **Source code (tar.gz)**; those are repository snapshots, not the ready-to-install package.
+4. Verify the downloaded ZIP's SHA-256 digest against the checksum file before installing. The release page also links to build provenance that can be verified with GitHub CLI; details are in [Release transparency](#release-transparency).
 
-No separate, individual DLL download is listed for that release. A new release package can be generated from source using the build steps below.
+The ZIP contains the plugin DLL and its README, license, and changelog. No separate, individual DLL download is listed.
 
 ### Install the precompiled plugin (recommended)
 
 1. Close MusicBee.
-2. Extract `mb_Spotify-Plugin.7z` with 7-Zip.
+2. Extract `mb_Spotify-Plugin-<version>.zip` with Windows File Explorer or another ZIP utility.
 3. Copy **`mb_Spotify-Plugin.dll`** into MusicBee's `Plugins` folder. A standard per-user MusicBee installation commonly uses `%APPDATA%\MusicBee\Plugins` (for example, `C:\Users\<you>\AppData\Roaming\MusicBee\Plugins`). A portable installation uses `<MusicBee folder>\Plugins`. Use the Plugins folder for your actual installation; the plugin itself does not choose or create this folder.
 4. Start MusicBee. In **Edit > Preferences > Plugins**, confirm that `mb_Spotify_Plugin` is listed and enabled. Restart MusicBee if it was already running while you copied the DLL.
 5. Open/select the plugin panel. On first use, select **Set Up Spotify App...** from the plugin menu, or click the panel's setup prompt.
@@ -42,7 +43,7 @@ The plugin stores the Client ID and encrypted OAuth token in MusicBee's plugin p
 
 ### Build from source (developers)
 
-The plugin is C# and implements MusicBee's plugin API: `MusicBeePlugin.Plugin.Initialise` in [`PanelInterface.cs`](spot_mb/PanelInterface.cs) supplies the `PanelView` plugin entry point, using the API interface declared in [`MusicBeeInterface.cs`](spot_mb/MusicBeeInterface.cs). The plugin targets .NET Framework 4.6.2. The solution also builds two SDK-style Spotify API projects targeting .NET 5 and .NET Standard; the plugin consumes their .NET Standard 2.0 assemblies. Costura.Fody embeds the required managed dependencies into `mb_Spotify-Plugin.dll`, so the installed plugin is a single DLL.
+The plugin is C# and implements MusicBee's plugin API: `MusicBeePlugin.Plugin.Initialise` in [`PanelInterface.cs`](spot_mb/PanelInterface.cs) supplies the `PanelView` plugin entry point, using the API interface declared in [`MusicBeeInterface.cs`](spot_mb/MusicBeeInterface.cs). The plugin targets .NET Framework 4.8. The solution also builds two SDK-style Spotify API projects targeting .NET 5 and .NET Standard; the plugin consumes their .NET Standard 2.0 assemblies. Costura.Fody embeds the required managed dependencies into `mb_Spotify-Plugin.dll`, so the installed plugin is a single DLL.
 
 Install these development tools:
 
@@ -113,14 +114,22 @@ Removing the DLL does not remove the plugin's saved Client ID, token, or playlis
 ## Development and releases
 
 - The solution and plugin sources are in [`spot_mb`](spot_mb).
-- The latest published release is v4.1.0; the current source is prepared as v4.1.1. See [`CHANGELOG.md`](CHANGELOG.md) for release history and maintenance notes.
+- The latest published release is v4.1.1. See [`CHANGELOG.md`](CHANGELOG.md) for release history and maintenance notes.
 - Release packages contain the compiled plugin DLL and user-facing documentation. Source code remains available in the repository and GitHub's generated source archives.
+
+### Release transparency
+
+- Releases are built by the tag-triggered GitHub Actions workflow from this public repository. Each ZIP is accompanied by a SHA-256 checksum and a GitHub build-provenance attestation. Verify an attestation with GitHub CLI: `gh attestation verify mb_Spotify-Plugin-<version>.zip --repo giingerr01/mb_spotify`.
+- The attestation links the artifact digest to the GitHub Actions workflow and source revision; it does **not** certify that the source is safe or independently audited. The DLL is not Authenticode-signed, so Windows may not identify a verified publisher.
+- The release ZIP embeds the plugin's managed runtime dependencies, including SpotifyAPI.Web, SpotifyAPI.Web.Auth, EmbedIO, Newtonsoft.Json, and Swan.Lite. Fody and Costura.Fody are build-time packaging tools. Their versions and other package references are recorded in the project files and `spot_mb/packages.config`; this inventory is not a generated, complete SBOM.
+- The plugin uses Spotify OAuth and Spotify Web API for authentication and requested music/library/playlist functions, and fetches track artwork from Spotify-provided image URLs. OAuth returns to a loopback callback on the user's own computer. The repository does not configure a separate analytics or telemetry service. The Client ID, encrypted token, and playlist cache are stored locally as described above.
+- Release notes describe changes and known limitations. If AI materially assists code changes in a release, that assistance should be disclosed in the release notes; disclosure is not a substitute for human review and testing.
 
 ### GitHub Actions and publishing a release
 
 The **CI** workflow runs on pushes to `main` and pull requests targeting `main`. It restores packages, builds Release on `windows-latest`, runs test projects if present, validates the self-contained DLL and release ZIP, and uploads the ZIP as a short-lived workflow artifact. This repository currently has no test projects.
 
-The **Release** workflow runs only when a `vMAJOR.MINOR.PATCH` tag is pushed. It checks that the tag matches `AssemblyFileVersion` in `spot_mb/Properties/AssemblyInfo.cs`, builds and validates the package, then creates a GitHub Release with generated notes and attaches the ZIP. A push of a matching version tag publishes a release automatically; ordinary commits and pull requests do not.
+The **Release** workflow runs only when a `vMAJOR.MINOR.PATCH` tag is pushed. It checks that the tag matches `AssemblyFileVersion` in `spot_mb/Properties/AssemblyInfo.cs`, builds and validates the package, creates a checksum and build-provenance attestation, then creates a GitHub Release with generated notes and attaches the ZIP and checksum. A push of a matching version tag publishes a release automatically; ordinary commits and pull requests do not.
 
 See [`RELEASING.md`](RELEASING.md) for the complete release checklist and commands. Do not push a version tag until publication is approved.
 
